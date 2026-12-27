@@ -28,6 +28,7 @@ function design(x,theme){
    if(o.soft)on('soft','Panel colour','color',theme.soft,o.soft.map(s=>s.includes('.')?s:s+'.color'),{brand:'primary'});
    if(layers.some(a=>a.part==='ground')){on('bg','Background colour','color',theme.bg,['ground.color'],{brand:'background'});on('bgA','Background %','number',100,['ground.fillA'],{min:0,max:100})}
    if(o.font)on('font','Title font','font',layers.find(a=>a.part===o.font[0]).font||'',o.font.map(s=>s+'.font'),{brand:'titleFont'});
+   let rest=layers.filter(l=>['text','counter','chart'].includes(l.kind)&&!l.font&&!o.font?.includes(l.part));if(rest.length)on('body','Body font','font','',rest.map(l=>l.part+'.font'),{brand:'bodyFont'});
    return layers
   }
  };
@@ -245,8 +246,8 @@ template('photo-card','img','Photo card',5,'frame reveal elegant picture',PAPER,
  I('photo',0,w,h,x,y,{fx:[['Curtain',.1,1.1]],keys:{zoom:seq([[0,118],[2.6,100]])}});
  let g=26*u,cx=W*x/100,cy=H*y/100;D('frame','M'+(cx-w/2-g)+' '+(cy-h/2-g)+'H'+(cx+w/2+g)+'V'+(cy+h/2+g)+'H'+(cx-w/2-g)+'Z',{fillA:0,lw:5*u,cap:'butt',keys:{to:seq([[.7,0],[2,100]],'both')}});
  let o={align:tall?'center':'left',ax:tall?50:0},tx=tall?50:68;
- T('title','Blue hour',tall?84:86,tx,tall?73:45,{...o,font:'Georgia',as:'mask',by:'line',wrap:tall?80:27,keys:{reveal:seq([[1.2,0],[1.9,100]],'line')}});
- T('note','Imsouane, November',36,tx,tall?79:56,{...o,weight:'normal',fx:[['Fade',1.8,.5]]});
+ T('title','Blue hour',tall?84:86,tx,tall?72:42,{...o,font:'Georgia',as:'mask',by:'line',wrap:tall?80:27,keys:{reveal:seq([[1.2,0],[1.9,100]],'line')}});
+ T('note','Imsouane, November',36,tx,tall?79.5:56,{...o,weight:'normal',fx:[['Fade',1.8,.5]]});
  slot(d,'photo','Picture');d.text('title');d.text('note','Caption');frameVars(d,'photo');return d.look(['title','note'],['frame.line'],{font:['title']})
 },{poster:3});
 template('before-after','img','Before and after',5,'compare split slider',{...DARK,hot:'#ffffff'},d=>{

@@ -52,7 +52,7 @@ async function flush(){
 }
 async function keepVersion({pid,name,updated,data,keep}){
  let rows=(await dbAll('versions')).filter(v=>v.pid===pid);
- if(rows.at(-1)?.data===data)return;
+ let last=rows.at(-1);if(last?.data===data)return keep&&!last.keep?dbPut('versions',{...last,name,keep}):undefined;
  await dbPut('versions',{pid,name,updated,data,...(keep?{keep}:{})});
  for(let old of rows.filter(v=>!v.keep).slice(0,-9))await dbDel('versions',old.n)
 }
