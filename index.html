@@ -54,20 +54,20 @@ main{grid-template-columns:clamp(270px,21vw,340px) minmax(215px,1fr) clamp(336px
 #selCount{color:#8ce1f9}#selCount:empty{display:none}
 #tracks{touch-action:none}
 @media(max-width:1060px){main{grid-template-columns:208px minmax(184px,1fr) 325px}#binTabs button{font-size:11px;flex:1 1 auto}#binTabs button:last-child{max-width:78px}#library{padding:0 6px}#templates{grid-template-columns:1fr}#zoom{width:64px}#items{top:174px}}
-.ioBand{position:absolute;bottom:0;height:5px;background:#5bcbd9aa;border-inline:2px solid #a2f6ff;pointer-events:none}.ruler .cue{position:absolute;bottom:1px;background:#ffc768;clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%);width:11px;height:13px;padding:0;border-radius:1px;z-index:2}#marksPanel{background:#191f29;color:white;border:1px solid #39485b;border-radius:10px;padding:14px;width:min(400px,95vw);max-height:55vh;box-shadow:0 10px 40px #0009}#markerRows .row{margin-top:6px}#markerRows input{flex:1;min-width:0}#markerRows button:first-child{font-family:monospace;color:#ffc768}#viewer footer{flex-wrap:wrap;gap:4px}#viewer footer button{padding:5px 7px}.name{gap:3px;padding:0 5px}#assets:empty:before{content:'Import files, then drag to timeline or add at playhead.';display:block;color:#98a7bb;font-size:12px;margin-bottom:9px}.sourceRow{background:#1c2330;border:1px solid #313c4c;border-radius:7px;padding:8px;margin-bottom:6px;cursor:grab}.sourceRow:hover{border-color:#599caf}.sourceInfo,.sourceActions{display:flex;align-items:center;gap:5px}.sourceInfo span{font-weight:600}.sourceRow small{display:block;margin:4px 0 7px}.sourceRow .sourceActions button{width:auto!important;flex:1;justify-content:center;padding:5px 4px;font-size:11px;margin:0!important;white-space:nowrap}.sourceActions button:first-child{color:#82dff3;background:#203f50}.clip.audio{color:#baf8e9}</style>
+.ioBand{position:absolute;bottom:0;height:5px;background:#5bcbd9aa;border-inline:2px solid #a2f6ff;pointer-events:none}.ruler .cue{position:absolute;bottom:1px;background:#ffc768;clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%);width:11px;height:13px;padding:0;border-radius:1px;z-index:2}#marksPanel{background:#191f29;color:white;border:1px solid #39485b;border-radius:10px;padding:14px;width:min(400px,95vw);max-height:55vh;box-shadow:0 10px 40px #0009}#markerRows .row{margin-top:6px}#markerRows input{flex:1;min-width:0}#markerRows button:first-child{font-family:monospace;color:#ffc768}#viewer footer{flex-wrap:wrap;gap:4px}#viewer footer button{padding:5px 7px}.name{gap:3px;padding:0 5px}#assets:empty:before{content:'Import files, then drag to timeline or add at playhead.';display:block;color:#98a7bb;font-size:12px;margin-bottom:9px}.sourceRow{background:#1c2330;border:1px solid #313c4c;border-radius:7px;padding:8px;margin-bottom:6px;cursor:grab}.sourceRow:hover{border-color:#599caf}.sourceInfo,.sourceActions{display:flex;align-items:center;gap:5px}.sourceInfo span{font-weight:600}.sourceRow small{display:block;margin:4px 0 7px}.sourceRow .sourceActions button{width:auto!important;flex:1;justify-content:center;padding:5px 4px;font-size:11px;margin:0!important;white-space:nowrap}.sourceActions button:first-child{color:#82dff3;background:#203f50}.clip.audio{color:#baf8e9}.track.soundLane{background:#111f23}.track.soundLane .name{background:#152c30;color:#6bdac7}.track.pictureLane .name{color:#8cccff}.track.firstSound{box-shadow:inset 0 2px #4e9a9c}.clip.nest,.clip.subseq{background:#385238;border-color:#75bd70;color:#dcffd6}.clip.audio.subseq{background:#205649;border-color:#79c990}.tools button,.tools label{flex-shrink:0}.tools #seqs{min-width:96px;max-width:146px}.tools #zoom{min-width:60px}.tools{gap:5px}#layer{color:#8cccff}#audioLane{color:#6bdac7}#nestSeq:not(:disabled){color:#abeb96}</style>
 <header><svg width="32" height="32" viewBox="0 0 40 40"><path fill="#75d9ef" d="M1 35 18 4h6L9 35zm23-19 4-7 12 26h-8z"/><path fill="#f3c76a" d="m20 22 5 6-5 6-5-6z"/></svg><strong>Amadal <span>Studio</span></strong><div class=grow></div><input id=project aria-label="Project name"><button id=fresh>New</button><button id=open>Open</button><button id=save>Save</button><button id=demo>Demo</button><div class=grow id=note></div><select id=ratio><option value="land">16:9</option><option value="port">9:16</option><option value="sq">1:1</option></select><button class=blue id=export>Export ↗</button></header>
 <main><aside id="library"><nav id="binTabs" role="tablist"><button role="tab" id="tabprojectBin" aria-selected="true" data-bin="projectBin">Project</button><button role="tab" id="tabfxBin" data-bin="fxBin">Effects</button><button role="tab" id="tabgraphicBin" data-bin="graphicBin">Graphics Templates</button></nav>
-<div id="fxBin" hidden><input id="fxSearch" type="search" placeholder="Search effects…" aria-label="Search effects"><p>Click to apply to selected clips</p><div id="fxResults"></div></div><div id="graphicBin" hidden><p>Click to add editable layers at the playhead</p><div id="templates"></div></div>
-<div id="projectBin"><div id="binName"></div><button id="newItem">＋ New Item ▾</button><div hidden id="items"></div><input type="file" id="shortcutFile" hidden accept=".amadal,.json"><h4>MEDIA & GRAPHICS</h4><button id=drop>＋ Import media<br><small>or drop files here</small></button><h4>PROJECT MEDIA</h4><div id=assets></div><button id=relink>Relink files</button><h4>CREATE</h4><div class=cards><button data-add=text><b>Aa</b>Text</button><button data-add=counter><b>123</b>Counter</button><button data-add=shape><b>▰</b>Shape</button><button data-add=art><b>◒</b>Landscape</button></div><input type=file multiple hidden id=files accept="video/*,audio/*,image/*"><input type=file hidden id=fileopen accept=".amadal,.json"></div></aside>
+<div id="fxBin" hidden><input id="fxSearch" type="search" placeholder="Search effects…" aria-label="Search effects"><p>Click to apply to selected clips</p><div id="fxResults"></div></div><div id="graphicBin" hidden><h4>CREATE</h4><div class=cards><button data-add=text><b>Aa</b>Text</button><button data-add=counter><b>123</b>Counter</button><button data-add=shape><b>▰</b>Shape</button><button data-add=art><b>◒</b>Landscape</button></div><h4>TEMPLATES</h4><p>Click to add editable layers at the playhead</p><div id="templates"></div></div>
+<div id="projectBin"><div id="binName"></div><button id="newItem">＋ New Item ▾</button><div hidden id="items"></div><input type="file" id="shortcutFile" hidden accept=".amadal,.json"><h4>MEDIA</h4><button id=drop>＋ Import media<br><small>or drop files here</small></button><h4>PROJECT MEDIA</h4><div id=assets></div><button id=relink>Relink files</button><input type=file multiple hidden id=files accept="video/*,audio/*,image/*"><input type=file hidden id=fileopen accept=".amadal,.json"></div></aside>
 <div id=viewer><div class=row><small class=grow id=info></small><small id=status></small></div><div id=board><canvas width=1920 height=1080></canvas></div><input id=scrub type=range min=0 step=.001 value=0><footer><button id=setIn>I</button><button id=setOut>O</button><button id=clearIO title="Clear In and Out">×</button><button id=repeatIO>↻ Loop</button><button id=home>⏮</button><button id=prev>‹</button><button id=play class=blue>▶</button><button id=next>›</button><span id=clock></span><small id=total></small><button id=markAdd title="Add marker (M)">＋ M</button><button id=markList popovertarget=marksPanel>Markers</button></footer></div>
 <aside id=inspector></aside>
-<div id=bottom><nav id=rail></nav><div class="tools row"><select id=seqs title="Active sequence"></select><button id=undo title="Undo">↶</button><button id=redo title="Redo">↷</button><button id="allClips" title="Select unlocked clips (Ctrl+A)">Select all</button><small id="selCount"></small><button id=split>Split</button><button id=dup>Duplicate</button><button id=del>Delete</button><button id=ripple>Ripple</button><button id=layer>＋ Track</button><label><input id=snap type=checkbox checked>Snap</label><div class=grow></div><button id=fitSeq title="Fit sequence (backslash)">Fit</button><small>−</small><input id=zoom type=range min=-100 max=100 value=38><small>＋</small></div><div id=tracks><div id=inner></div></div></div></main>
+<div id=bottom><nav id=rail></nav><div class="tools row"><button id=parentSeq hidden title="Return to parent sequence">↰ Back</button><select id=seqs title="Active sequence"></select><button id=undo title="Undo">↶</button><button id=redo title="Redo">↷</button><button id="allClips" title="Select unlocked clips (Ctrl+A)">Select all</button><small id="selCount"></small><button id=nestSeq title="Nest selected clips in a sequence">Nest</button><button id=split>Split</button><button id=dup>Duplicate</button><button id=del>Delete</button><button id=ripple>Ripple</button><button id=layer title="Add video, image or text track">＋ V</button><button id=audioLane title="Add audio or voice-over track">＋ A</button><label><input id=snap type=checkbox checked>Snap</label><div class=grow></div><button id=fitSeq title="Fit sequence (backslash)">Fit</button><small>−</small><input id=zoom type=range min=-100 max=100 value=38><small>＋</small></div><div id=tracks><div id=inner></div></div></div></main>
 <div popover id=marksPanel><div class=row><b class=grow>Sequence markers</b><button popovertarget=marksPanel>Close</button></div><div id=markerRows></div></div><dialog id=modal><h3>Export video</h3><p id=message></p><progress id=progress value=0 max=1></progress><p class=row><button id=cancel>Cancel</button><button class=blue id=start>Render & save</button></p></dialog>
 <script>'use strict';
-const $=s=>document.getElementById(s), cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),say=s=>{$('note').textContent=s;$('note').title=s},fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),round=t=>Math.round(t*30)/30,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b)),esc=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';'),uid=()=>crypto.randomUUID(),assets=new Map(),players=new Map(),fields=['x','y','scale','angle','opacity','volume'],cacheKey='amadal-studio-v1';
+const $=s=>document.getElementById(s), cv=document.querySelector('canvas');let g=cv.getContext('2d',{alpha:false});const say=s=>{$('note').textContent=s;$('note').title=s},fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),round=t=>Math.round(t*30)/30,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b)),esc=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';'),uid=()=>crypto.randomUUID(),assets=new Map(),players=new Map(),fields=['x','y','scale','angle','opacity','volume'],cacheKey='amadal-studio-v1';
 let P,t=0,id,playing=false,rendering=false,stopRender=false,origin,raf,drag,undo=[],redo=[],hits=[],ac,mix,mode,px=60,cut,dirty=false;
 const selected=()=>P.clips.find(c=>c.id===id),end=()=>Math.max(0,...P.clips.map(c=>c.start+c.len)),track=c=>P.tracks.find(a=>a.id===c.track),active=c=>t>=c.start&&t<c.start+c.len&&!track(c).mute&&(!P.tracks.some(r=>r.solo)||track(c).solo);
-function project(){return {version:1,name:'Untitled',ratio:'land',tracks:Array.from({length:5},(_,i)=>({id:uid(),name:'T'+(5-i)})),clips:[]}}
+function project(){return {version:1,name:'Untitled',ratio:'land',tracks:['V4','V3','V2','V1','A1','A2'].map(name=>({id:uid(),type:name[0],name})),clips:[]}}
 function clip(kind,n,start,len,opts={}){return {id:uid(),kind,track:P.tracks[n].id,start,len,offset:0,x:50,y:50,scale:100,angle:0,opacity:100,volume:100,color:'#ffffff',text:'عنوان جديد',value:30000,size:96,motion:'None',ease:'Smooth',keys:{},...opts}}
 function example(){P=project();P.name='193 days • Atlas';P.clips=[clip('art',3,0,12,{motion:'Push'}),clip('text',2,0,5,{text:'193 يوم ديال السفر',size:116,y:48,motion:'Rise'}),clip('text',2,5,7,{text:'ميزانية البداية',size:63,y:39,motion:'Rise',color:'#ffe6b9'}),clip('counter',1,5,7,{text:'MAD',size:125,y:53,motion:'Fade'})];id=P.clips[1].id}
 function remember(){undo.push(JSON.stringify(P));if(undo.length>65)undo.shift();redo=[]}
@@ -86,11 +86,11 @@ for(let i=0;i<140;i++){let x=rand()*2400,y=rand()*350;a.fillStyle='#ffffff88';a.
 for(let i=0;i<14000;i++){a.fillStyle=i%2?'#ffffff0b':'#0000000b';a.fillRect(rand()*2400,rand()*1350,2,2)}
 }landscape();
 function audio(){if(!ac){ac=new AudioContext();mix=ac.createMediaStreamDestination()}ac.resume()}
-function media(c){let a=assets.get(c.file);if(!a)return;if(c.kind==='image')return a.el;let v=players.get(c.id);if(!v){v=document.createElement(c.kind);v.src=a.url;v.onloadedmetadata=()=>{if(active(c))v.currentTime=rateTime(c,t-c.start)};v.preload='auto';v.playsInline=true;v.onseeked=()=>{if(!playing)draw()};v.onloadeddata=()=>{if(!playing)draw()};players.set(c.id,v)}
+function media(c){let a=assets.get(c.file);if(!a)return;if(c.kind==='image')return a.el;let key=renderPath+c.id;usedPlayers.add(key);let v=players.get(key);if(!v){v=document.createElement(c.kind);v.src=a.url;v.onloadedmetadata=()=>{if(!playing)draw()};v.preload='auto';v.playsInline=true;v.onseeked=()=>{if(!playing)draw()};v.onloadeddata=()=>{if(!playing)draw()};players.set(key,v)}
 v.muted=!!c.pictureOnly;
 if(ac&&!v.gain&&!c.pictureOnly){let src=ac.createMediaElementSource(v);v.gain=ac.createGain();src.connect(v.gain);v.gain.connect(ac.destination);v.gain.connect(mix)}
-if(v.gain)v.gain.gain.value=c.pictureOnly?0:val(c,'volume')/100;
-v.playbackRate=clamp(val(c,'rate')/100,.25,4);let pos=rateTime(c,t-c.start);if(v.readyState>=1&&!v.seeking&&Math.abs(v.currentTime-pos)>(playing?.16:.015))v.currentTime=Math.max(0,pos);
+if(v.gain)v.gain.gain.value=c.pictureOnly?0:renderGain*val(c,'volume')/100;
+v.playbackRate=clamp(renderRate*val(c,'rate')/100,.25,4);let pos=rateTime(c,t-c.start);if(v.readyState>=1&&!v.seeking&&Math.abs(v.currentTime-pos)>(playing?.16:.015))v.currentTime=Math.max(0,pos);
 if(playing&&v.paused&&(Number.isNaN(v.duration)||pos<v.duration))v.play().catch(err=>{if(err.name!=='AbortError')say('Cannot play '+c.kind+' • '+c.label)});return v}
 const presets=['None','Rise','Fade','Pop','Push','Slide left','Slide right','Drop','Elastic','Unfold','Focus','Tilt','Zoom out','Wipe right','Wipe left','Curtain','Iris','Float','Pulse','Rock','Pan left','Pan right'];
 let previewEnd=0;
@@ -107,7 +107,7 @@ function addTitle(x=50,y=50){
  const occupied=P.tracks.find(r=>P.clips.some(a=>a.track===r.id&&a.start<t+4&&a.start+a.len>t));
  remember();
  c.track=(!occupied&&!P.tracks[0].lock&&!P.tracks[0].mute?P.tracks[0]:
- P.tracks.slice(0,occupied?P.tracks.indexOf(occupied):P.tracks.length).find(r=>!r.lock&&!r.mute)||newTrack()).id;
+ P.tracks.slice(0,occupied?P.tracks.indexOf(occupied):P.tracks.length).find(r=>r.type==='V'&&!r.lock&&!r.mute)||newTrack()).id;
  P.clips.push(c);id=c.id;refresh();$('tracks').scrollTop=0;
  const left=c.start*px;if(left<$('tracks').scrollLeft||left>$('tracks').scrollLeft+$('tracks').clientWidth-150)$('tracks').scrollLeft=Math.max(0,left-70);
  say('Double-click to edit');
@@ -147,8 +147,8 @@ function editTitle(c){marked.clear();
 }
 function twice(e,c,area){
  let prev=lastTitlePress;lastTitlePress=null;
- if(c.kind!=='text'||e.button!==0||rendering)return false;
- if(prev&&prev.id===c.id&&prev.area===area&&e.timeStamp-prev.at<520&&Math.hypot(prev.x-e.clientX,prev.y-e.clientY)<7){e.preventDefault();editTitle(c);return true}
+ if((!c.ref&&c.kind!=='text')||e.button!==0||rendering)return false;
+ if(prev&&prev.id===c.id&&prev.area===area&&e.timeStamp-prev.at<520&&Math.hypot(prev.x-e.clientX,prev.y-e.clientY)<7){e.preventDefault();if(c.ref)enterNest(c);else editTitle(c);return true}
  lastTitlePress={x:e.clientX,y:e.clientY,id:c.id,area,at:e.timeStamp};return false
 }
 if(typeof window.addEventListener==='function'){
@@ -156,10 +156,11 @@ if(typeof window.addEventListener==='function'){
  window.addEventListener('pointerdown',e=>{if(titleEdit&&e.target!==titleEdit.box)endTitle(true)},true)
 }
 
-function draw(){
-let W=cv.width,H=cv.height;g.fillStyle='#090b10';g.fillRect(0,0,W,H);hits=[];
-for(let [key,v] of players)if(!P.clips.some(c=>c.id===key&&active(c)))v.pause();
-for(let r of [...P.tracks].reverse())for(let c of P.clips){if(c.track!==r.id||!active(c))continue;normalize(c);let u=t-c.start,f=clamp((u+(c.phase||0))/.65),ease=1-(1-f)**3,x=val(c,'x')*W/100,y=val(c,'y')*H/100,s=val(c,'scale')/100,w=650,h=240,a=val(c,'angle')*Math.PI/180,v=c.file?media(c):art;if(c.kind==='audio')continue;
+function paintScene(depth,only){
+let W=cv.width,H=cv.height;
+for(let r of [...P.tracks].reverse())for(let c of P.clips){if(c.track!==r.id||(only&&only!==r.type)||!active(c))continue;normalize(c);
+if(depth&&playing&&(c.kind==='bars'||(c.kind==='leader'&&Math.abs(t-c.start+c.offset-8)<.055)))nestedTone+=renderGain*val(c,'volume')/100;
+let u=t-c.start,f=clamp((u+(c.phase||0))/.65),ease=1-(1-f)**3,x=val(c,'x')*W/100,y=val(c,'y')*H/100,s=val(c,'scale')/100,w=650,h=240,a=val(c,'angle')*Math.PI/180,v=c.ref?nestedFrame(c,depth):c.file?media(c):art;if(c.kind==='audio')continue;
 let m=c.motion,age=u+(c.phase||0),p=clamp(age/Math.min(c.duration||c.len,c.speed||.65)),q=(1-p)**4,strength=(c.power??100)/100,alpha=1,cycle=Math.sin(2*Math.PI*age/((c.speed||.65)*4)),progress=clamp(age/(c.duration||c.len));
 if(['Rise','Fade','Pop','Slide left','Slide right','Drop','Elastic','Unfold','Focus','Tilt','Zoom out'].includes(m))alpha=1-(1-p)**3;
 switch(m){
@@ -190,7 +191,34 @@ if(extra.includes(c.kind))generated(c,u+c.offset,w,h);else if(c.kind==='shape'){
 else if(['text','counter'].includes(c.kind)){let str=c.kind==='text'?c.text:Math.round(c.value*(1-(1-clamp((u+(c.phase||0))/3))**3)).toLocaleString('en-US')+' '+c.text;
 g.font='bold '+c.size+'px "Segoe UI",Arial';g.textAlign='center';g.textBaseline='middle';g.direction=c.kind==='text'&&/[ء-ي]/.test(str)?'rtl':'ltr';g.shadowColor='#00101fad';g.shadowBlur=23;g.shadowOffsetY=6;w=Math.min(W*.94,g.measureText(str).width);h=c.size*1.3;if(titleEdit?.c!==c)g.fillText(str,0,0,W*.94)}
 else if(v){w=v.videoWidth||v.naturalWidth||v.width;h=v.videoHeight||v.naturalHeight||v.height;let fit=(c.kind==='art'?Math.max:Math.min)(W/w,H/h);w*=fit;h*=fit;if(w&&h&&(!v.tagName||v.tagName!=='VIDEO'||v.readyState>=2))g.drawImage(v,-w/2,-h/2,w,h)}
-g.restore();if(!['adjust','clear'].includes(c.kind))hits.push(hitBox)} guides();toneLevel();
+g.restore();if(!['adjust','clear'].includes(c.kind))hits.push(hitBox)}
+}
+const nestedSurfaces=[],usedPlayers=new Set();
+let renderPath='',renderGain=1,renderRate=1,sequenceList=[],nestedTone=0;
+function nestedFrame(c,depth){
+ let child=sequenceList.find(s=>s.sid===c.ref);
+ if(!child||depth>=12||renderPath.includes('/'+child.sid+'/'))return null;
+ let audioOnly=c.kind==='audio',surface;
+ if(!audioOnly){
+  surface=nestedSurfaces[depth]??=document.createElement('canvas');
+  if(surface.width!==cv.width||surface.height!==cv.height){surface.width=cv.width;surface.height=cv.height}
+ }
+ let prev=[P,t,g,renderPath,renderGain,renderRate,hits];
+ try{
+  let local=rateTime(c,t-c.start);
+  renderGain*=val(c,'volume')/100;renderRate*=val(c,'rate')/100;
+  renderPath+='/'+child.sid+'/'+c.id+'/';P=child;t=local;hits=[];
+  if(surface){g=surface.getContext('2d');g.clearRect(0,0,cv.width,cv.height)}
+  paintScene(depth+1,c.onlyPart&&!audioOnly?null:audioOnly?'A':'V')
+ }finally{[P,t,g,renderPath,renderGain,renderRate,hits]=prev}
+ return surface
+}
+function draw(){
+ sequenceList=[P,...(P.tabs||[])];usedPlayers.clear();nestedTone=0;
+ g.fillStyle='#090b10';g.fillRect(0,0,cv.width,cv.height);hits=[];
+ paintScene(0,null);
+ for(let [key,v] of players)if(!usedPlayers.has(key))v.pause();
+ guides();toneLevel();
 $('clock').textContent=fmt(t)+'.'+String(Math.floor(t*30+.001)%30).padStart(2,'0');$('total').textContent='/ '+fmt(end());$('scrub').max=end();$('scrub').value=t;
 if($('head'))$('head').style.left=105+px*t+'px';
 let current=selected();if(current){if($('effectRows'))$('effectRows').style.setProperty?.('--at',100*clamp((t-current.start)/current.len)+'%');for(let k of fields){let input=$('prop'+k);if(input&&document.activeElement!==input)input.value=+(val(current,k)*units(current,k)).toFixed(2)}}
@@ -202,7 +230,7 @@ function play(){if(playing)return pause();audio();if(t>=end())t=0;if(loopPlaybac
 function inspect(){
 let c=selected(),b=$('inspector');b.onclick=null;b.onchange=null;let groups=b.querySelectorAll?[...b.querySelectorAll('details')].filter(el=>el.open).map(el=>el.querySelector('summary').textContent):[],same=b.dataset.clip===c?.id;b.dataset.clip=c?.id;if(!c||track(c).lock){b.dataset.clip='';b.innerHTML='<h3>Effect Controls</h3><small>Select a clip to edit it.</small>';return}
 let input=(k,label,type='number',attrs='')=>'<label>'+label+'<input id="prop'+k+'" data-k="'+k+'" type="'+type+'" '+attrs+' value="'+esc(c[k])+'" dir="auto"></label>',select=(k,list)=>'<select data-k="'+k+'">'+list.map(v=>'<option '+(c[k]===v?'selected':'')+'>'+v+'</option>').join('')+'</select>';
-b.innerHTML='<h3>Effect Controls · '+esc(c.kind)+'</h3><details><summary>Clip & timing</summary><div class=pair>'+input('start','Start (s)','number','step=".1" min="0"')+input('len','Duration','number','step=".1" min=".03"')+'</div>'+
+b.innerHTML='<h3>Effect Controls · '+esc(c.kind)+'</h3>'+(c.ref?'<button data-open-nest="1">Open '+esc(c.label)+'</button>':'')+'<details><summary>Clip & timing</summary><div class=pair>'+input('start','Start (s)','number','step=".1" min="0"')+input('len','Duration','number','step=".1" min=".03"')+'</div>'+
 '</details>'+(['text','counter'].includes(c.kind)?input('text',c.kind==='text'?'Text':'Suffix','text')+(c.kind==='counter'?input('value','Target'):'')+input('size','Font size'):'')+(['text','counter','shape','path','solid'].includes(c.kind)?input('color','Fill','color'):'')+
 (c.kind!=='audio'?'<details><summary>Motion presets · 21</summary>'+select('motion',presets)+'<div class="pair"><label>Timing (s)<input type=number min=".1" max=10 step=".05" data-k=speed value="'+Number(c.speed||.65)+'"></label><label>Intensity %<input type=number min=0 max=150 data-k=power value="'+Number(c.power??100)+'"></label></div><button class=blue id=preview>▶ Preview motion</button></details>':'')+'<div class=row><label class=grow><input type=checkbox data-k=auto '+(c.auto?'checked':'')+'> Auto key</label>'+select('ease',['Smooth','Linear','Hold'])+'</div>'+
 effectRows(c);
@@ -247,7 +275,7 @@ function shiftGroup(d,e){
  d=Math.max(-Math.min(...rows.map(x=>x.start)),d);
  let row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.track'),dy=0;
  if(row){dy=P.tracks.findIndex(a=>a.id===row.dataset.r)-rows.find(a=>a.c===drag.c).i;
- if(rows.some(a=>!P.tracks[a.i+dy]||P.tracks[a.i+dy].lock))dy=0}
+ if(rows.some(a=>!P.tracks[a.i+dy]||P.tracks[a.i+dy].lock||P.tracks[a.i+dy].type!==laneKind(a.c)))dy=0}
  if($('snap').checked){
  let anchors=[t,...P.clips.filter(c=>!marked.has(c.id)).flatMap(c=>[c.start,c.start+c.len])],best=7/px,fix=0;
  for(let edge of [drag.o.start,drag.o.start+drag.o.len])for(let a of anchors){let diff=a-edge-d;if(Math.abs(diff)<best){fix=diff;best=Math.abs(diff)}}
@@ -294,7 +322,7 @@ function addGraphic(n){
  for(let [kind,opts] of graphics[n][3]){
  let c=clip(kind,0,t,5,opts);
  let first=P.tracks.findIndex(r=>P.clips.some(a=>a.track===r.id&&a.start<t+5&&a.start+a.len>t));
- let spare=P.tracks.slice(0,first<0?P.tracks.length:first).reverse().find(r=>!r.lock&&!r.mute);
+ let spare=P.tracks.slice(0,first<0?P.tracks.length:first).reverse().find(r=>r.type==='V'&&!r.lock&&!r.mute);
  c.track=(spare||newTrack()).id;P.clips.push(c);rows.push(c)
  }
  chooseGroup(rows);refresh();$('tracks').scrollTop=0;say('Added '+graphics[n][0])
@@ -332,13 +360,13 @@ function clipboardEdit(action){
   if(action==='x')batch('del',rows);
   say(rows.length+(action==='x'?' cut':' copied'));return
  }
- if(!copiedClips.length)return say('Copy a clip first');
+ if(copiedClips.some(c=>c.ref&&cyclic(c.ref)))return say('Cannot paste a sequence into itself or a different project');if(!copiedClips.length)return say('Copy a clip first');
  remember();
  let delta=round(t)-Math.min(...copiedClips.map(c=>c.start));
  let rows=copiedClips.map(c=>({...structuredClone(c),id:uid(),start:Math.max(0,c.start+delta)}));
  let lanes=[...new Set(rows.map(c=>c.track))];
  if(lanes.some(k=>!P.tracks.some(r=>r.id===k&&!r.lock)||rows.some(c=>c.track===k&&P.clips.some(a=>a.track===k&&a.start<c.start+c.len-.001&&c.start<a.start+a.len-.001)))){
-  for(let lane of lanes.reverse()){let r=newTrack();for(let c of rows)if(c.track===lane)c.track=r.id}
+  for(let lane of lanes.reverse()){let r=newTrack(laneKind(rows.find(c=>c.track===lane)));for(let c of rows)if(c.track===lane)c.track=r.id}
   $('tracks').scrollTop=0
  }
  P.clips.push(...rows);chooseGroup(rows);refresh()
@@ -395,15 +423,15 @@ function rangeUI(){
 
 function timeline(){
 let activeRows=group();marked=new Set(activeRows.map(c=>c.id));
-$('selCount').textContent=activeRows.length>1?activeRows.length+' selected':'';
+$('nestSeq').disabled=activeRows.length<2;$('selCount').textContent=activeRows.length>1?activeRows.length+' selected':'';
 $('binName').textContent='Project: '+P.name;
 
 px=2**($('zoom').value/10-1)*8;let step=[.25,.5,1,2,5,10,15,30,60,120,300,600,1200,1800,3600].find(s=>s*px>=55)||3600;
 let width=Math.max($('tracks').clientWidth,125+px*(end()+2));$('inner').style.width=width+'px';
 let start=Math.max(0,Math.floor($('tracks').scrollLeft/px/step)-1);
 let html='<div id=head></div><div class=ruler><div class=name>TIME</div>';for(let j=start;j<start+Math.ceil($('tracks').clientWidth/(px*step))+3&&j*step*px<width-125;j++)html+='<span class=tick style="left:'+(105+j*step*px)+'px">'+(step<1?(j*step).toFixed(2):fmt(j*step))+'</span>';
-html+=rangeUI()+'</div>';for(let r of P.tracks){html+='<div class=track data-r="'+r.id+'"><div class=name><b class=grow>'+r.name+'</b><button data-m="'+r.id+'" class="'+(r.mute?'on':'')+'" title="Mute / hide">M</button><button title="Solo track" data-solo="'+r.id+'" class="'+(r.solo?'on':'')+'">S</button><button data-l="'+r.id+'" class="'+(r.lock?'on':'')+'" title="Lock">L</button></div>';
-for(let c of P.clips.filter(c=>c.track===r.id))html+='<div data-id="'+c.id+'" class="clip '+c.kind+(marked.has(c.id)?' sel':'')+'" style="left:'+(105+c.start*px)+'px;width:'+Math.max(4,c.len*px)+'px"><i data-edge=left style="left:0"></i>'+(c.kind==='audio'?'♫ A · ':c.kind==='video'?'▸ V · ':'')+esc(c.label||(c.kind==='text'?c.text:c.kind)) +Object.values(c.keys).flat().map(p=>'<span class=key data-time="'+p[0]+'" style="left:'+p[0]*px+'px">◆</span>').join('')+'<i data-edge=right style="right:0"></i></div>';html+='</div>'}
+html+=rangeUI()+'</div>';for(let r of P.tracks){html+='<div class="track '+(r.type==='A'?'soundLane'+(r.name==='A1'?' firstSound':''):'pictureLane')+'" data-r="'+r.id+'"><div class=name><b class=grow title="'+(r.type==='A'?'Audio / voice-over':'Video / image / text')+'">'+r.name+'</b><button data-m="'+r.id+'" class="'+(r.mute?'on':'')+'" title="Mute / hide">M</button><button title="Solo track" data-solo="'+r.id+'" class="'+(r.solo?'on':'')+'">S</button><button data-l="'+r.id+'" class="'+(r.lock?'on':'')+'" title="Lock">L</button></div>';
+for(let c of P.clips.filter(c=>c.track===r.id))html+='<div data-id="'+c.id+'" class="clip '+c.kind+(c.ref?' subseq':'')+(marked.has(c.id)?' sel':'')+'" style="left:'+(105+c.start*px)+'px;width:'+Math.max(4,c.len*px)+'px"><i data-edge=left style="left:0"></i>'+(c.kind==='audio'?'♫ A · ':c.kind==='video'?'▸ V · ':'')+esc(c.label||(c.kind==='text'?c.text:c.kind)) +Object.values(c.keys).flat().map(p=>'<span class=key data-time="'+p[0]+'" style="left:'+p[0]*px+'px">◆</span>').join('')+'<i data-edge=right style="right:0"></i></div>';html+='</div>'}
 $('inner').innerHTML=html;$('head').style.left=105+px*t+'px';$('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
 $('tracks').onscroll=()=>{if(!drag)timeline()};
@@ -421,29 +449,97 @@ window.onpointermove=e=>{if(marquee)return boxMove(e);if(kfDrag||toolDrag)return
 if(pos){let [x,y]=point(e);set(c,'x',drag.x+(x-pos[0])*100/cv.width);set(c,'y',drag.y+(y-pos[1])*100/cv.height)}
 else{let d=round((e.clientX-drag.x)/px);if(edge==='right')c.len=clamp(o.len+d,1/30,c.limit?c.limit-c.offset:86400);
 else if(edge==='left'){d=clamp(d,Math.max(-o.start,-o.offset),o.len-1/30);slice(c,o,d)}
-else if(drag.rows)shiftGroup(d,e);else{let s=Math.max(0,o.start+d);if($('snap').checked){let v=[t,...P.clips.filter(a=>a!==c).flatMap(a=>[a.start,a.start+a.len,a.start-c.len,a.start+a.len-c.len])].find(x=>x>=0&&Math.abs(s-x)*px<7);s=v??s}c.start=s;let row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.track');if(row&&!P.tracks.find(r=>r.id===row.dataset.r).lock)c.track=row.dataset.r}}
+else if(drag.rows)shiftGroup(d,e);else{let s=Math.max(0,o.start+d);if($('snap').checked){let v=[t,...P.clips.filter(a=>a!==c).flatMap(a=>[a.start,a.start+a.len,a.start-c.len,a.start+a.len-c.len])].find(x=>x>=0&&Math.abs(s-x)*px<7);s=v??s}c.start=s;let row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.track');if(row&&P.tracks.some(r=>r.id===row.dataset.r&&!r.lock&&r.type===laneKind(c)))c.track=row.dataset.r}}
 timeline();draw()};
 window.onpointerup=e=>{if(marquee){let m=marquee;marquee=null;if(!m.changed){chooseGroup(m.base);seek((m.x-105)/px)}paintGroup();return}
 if(drag?.rows&&!drag.changed){chooseGroup([drag.c]);paintGroup()}
 toolUp();if(drag?.changed)refresh();drag=null};
 function slice(c,o,d){c.start=o.start+d;c.offset=rateTime(o,d);c.len=o.len-d;c.phase=(o.phase||0)+d;c.duration=o.duration||o.len;c.keys={};for(let [k,a] of Object.entries(o.keys))if(a.length)c.keys[k]=[[0,val(o,k,d)],...a.filter(p=>p[0]>d).map(([x,y])=>[x-d,y])]}
-function newTrack(){let r={id:uid(),name:'T'+(P.tracks.length+1)};P.tracks.unshift(r);return r}
-function add(c){remember();let free=P.tracks.filter(r=>!r.lock&&!r.mute&&!P.clips.some(a=>a.track===r.id&&a.start<c.start+c.len&&a.start+a.len>c.start));c.track=((['audio','video','art','image'].includes(c.kind)?free.at(-1):free[0])||newTrack()).id;P.clips.push(c);id=c.id;refresh()}
+function laneKind(c){return c.kind==='audio'?'A':'V'}
+function laneRow(type){return {id:uid(),type,name:type+'1'}}
+function numberRows(page){
+ let vi=page.tracks.filter(r=>r.type==='V').length,ai=0;
+ for(let r of page.tracks)r.name=r.type==='A'?'A'+(++ai):'V'+(vi--)
+}
+function formatTracks(page){
+ if(page.tracks.every(r=>r.type==='A'||r.type==='V')&&page.clips.every(c=>page.tracks.find(r=>r.id===c.track)?.type===laneKind(c)))return;
+ let video=[],sound=[];
+ for(let r of page.tracks){
+  let rows=page.clips.filter(c=>c.track===r.id),audioRows=rows.filter(c=>laneKind(c)==='A');
+  if(rows.length&&audioRows.length===rows.length){r.type='A';sound.push(r);continue}
+  r.type='V';video.push(r);
+  if(audioRows.length){
+   let a={...r,id:uid(),type:'A'};sound.push(a);
+   for(let c of audioRows)c.track=a.id
+  }
+ }
+ if(!video.length)video.push(laneRow('V'));
+ while(sound.length<2)sound.push(laneRow('A'));
+ page.tracks=[...video,...sound];numberRows(page)
+}
+function newTrack(type='V'){
+ let r=laneRow(type);if(type==='V')P.tracks.unshift(r);else P.tracks.push(r);
+ numberRows(P);return r
+}
+function addLane(type){
+ remember();newTrack(type);refresh();$('tracks').scrollTop=type==='A'?$('tracks').scrollHeight:0
+}
+function nestSelection(){
+ let rows=group();if(rows.length<2)return say('Select at least two clips');
+ pause();remember();
+ let start=Math.min(...rows.map(c=>c.start)),len=Math.max(...rows.map(c=>c.start+c.len))-start;
+ let child={sid:uid(),ratio:P.ratio,marks:[],tracks:structuredClone(P.tracks.filter(r=>rows.some(c=>c.track===r.id))),clips:rows,sequence:''};
+ let n=1;do{child.sequence='Nest '+String(n++).padStart(2,'0')}while([P,...P.tabs].some(s=>s.sequence===child.sequence));
+ for(let c of rows)c.start-=start;
+ for(let type of ['V','A'])if(!child.tracks.some(r=>r.type===type))child.tracks.push(laneRow(type));
+ child.tracks.sort((a,b)=>b.type.localeCompare(a.type));numberRows(child);
+ P.tabs.push(child);P.clips=P.clips.filter(c=>!rows.includes(c));
+ let result=[];
+ for(let type of ['V','A']){
+  let preferred=P.tracks.find(r=>r.type===type&&rows.some(c=>c.track===r.id));if(!preferred)continue;
+  let r=availableLane(start,len,preferred,type);
+  let c=clip(type==='A'?'audio':'nest',0,start,len,{track:r.id,ref:child.sid,label:child.sequence,onlyPart:!rows.some(a=>laneKind(a)!==type)});
+  P.clips.push(c);result.push(c)
+ }
+ chooseGroup(result,result[0].id);t=start;refresh();jumpTo(start);say('Double-click to edit '+child.sequence)
+}
+function enterNest(c){
+ let i=P.tabs.findIndex(s=>s.sid===c.ref);if(i<0)return say('Missing sequence');
+ let pos=clamp(t-c.start,0,c.len)+c.offset;
+ swap(i+1);jumpTo(pos)
+}
+function returnParent(){
+ let i=P.tabs.findIndex(s=>s.clips.some(c=>c.ref===P.sid));if(i<0)return;
+ let c=P.tabs[i].clips.find(c=>c.ref===P.sid),pos=c.start+clamp(t-c.offset,0,c.len);
+ swap(i+1);chooseGroup([c]);jumpTo(pos);paintGroup()
+}
+$('parentSeq').onclick=returnParent;$('nestSeq').onclick=nestSelection;
+function cyclic(ref,seen=new Set()){
+ if(seen.has(ref)||ref===P.sid)return true;
+ let seq=P.tabs.find(v=>v.sid===ref);if(!seq)return true;
+ return seq.clips.some(c=>c.ref&&cyclic(c.ref,new Set([...seen,ref])))
+}
+function add(c){remember();let free=P.tracks.filter(r=>r.type===laneKind(c)&&!r.lock&&!r.mute&&!P.clips.some(a=>a.track===r.id&&a.start<c.start+c.len&&a.start+a.len>c.start));c.track=((['audio','video','art','image'].includes(c.kind)?free.at(-1):free[0])||newTrack(laneKind(c))).id;P.clips.push(c);id=c.id;refresh()}
 function edit(op){let rows=group();if(rows.length>1)return batch(op,rows);let c=selected();if(!c||track(c).lock)return;if(op==='split'&&(t<=c.start+.01||t>=c.start+c.len-.01))return;remember();pause();
 if(op==='split'){let a=structuredClone(c);slice(a,c,t-c.start);a.id=uid();c.duration=c.duration||c.len;c.len=t-c.start;for(let [k,v] of Object.entries(c.keys))if(v.length)c.keys[k]=[...v.filter(p=>p[0]<c.len),[c.len,val(c,k,c.len)]];P.clips.push(a);id=a.id}
 else if(op==='dup'){let a=structuredClone(c);a.id=uid();a.start+=a.len;P.clips.push(a);id=a.id;t=a.start}
 else{P.clips=P.clips.filter(a=>a!==c);if(op==='ripple')for(let a of P.clips)if(a.track===c.track&&a.start>=c.start+c.len-.001)a.start-=c.len;id=null}refresh()}
 for(let k of ['split','dup','del','ripple'])$(k).onclick=()=>edit(k);
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{let kind=b.dataset.add;if(kind==='text')return addTitle();add(clip(kind,0,t,4,{text:kind==='counter'?'MAD':'عنوان جديد',motion:['counter','text'].includes(kind)?'Rise':'None'}))});
-$('layer').onclick=()=>{remember();newTrack();refresh()};$('project').onchange=e=>{remember();P.name=e.target.value;$('binName').textContent='Project: '+P.name;persist()};$('ratio').onchange=e=>{remember();P.ratio=e.target.value;refresh()};$('zoom').oninput=timeline;
+$('layer').onclick=()=>addLane('V');$('audioLane').onclick=()=>addLane('A');$('project').onchange=e=>{remember();P.name=e.target.value;$('binName').textContent='Project: '+P.name;persist()};$('ratio').onchange=e=>{remember();P.ratio=e.target.value;refresh()};$('zoom').oninput=timeline;
 $('play').onclick=play;$('home').onclick=()=>seek(0);$('next').onclick=()=>seek(t+1/30);$('prev').onclick=()=>seek(t-1/30);$('scrub').oninput=e=>seek(+e.target.value);$('undo').onclick=()=>historyStep(undo,redo);$('redo').onclick=()=>historyStep(redo,undo);
 function replace(p){pause();if(dirty&&!confirm('Replace the current edit? Save a copy first if needed.'))return;remember();t=0;id=null;if(p)P=p;else example();refresh();missing()}
 $('fresh').onclick=()=>replace(project());$('demo').onclick=()=>replace();
 function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 $('save').onclick=()=>{download(new Blob([JSON.stringify(P,null,2)]),P.name+'.amadal');dirty=false;say('Keep original media')};
 $('open').onclick=()=>$('fileopen').click();$('fileopen').onchange=async e=>{try{let p=JSON.parse(await e.target.files[0].text());validate(p);replace(p)}catch{say('Invalid project')}e.target.value=''};
-function validate(p){if(p.version!==1||!Array.isArray(p.clips)||!p.tracks.length||!p.tracks.every(a=>/^[\w-]+$/.test(a.id)&&/^T\d+$/.test(a.name))||!p.clips.every(c=>/^[\w-]+$/.test(c.id)&&['text','counter','shape','video','audio','image','art',...extra].includes(c.kind)&&p.tracks.some(r=>r.id===c.track)&&Number.isFinite(c.start+c.len)&&c.start>=0&&c.len>0&&Object.values(c.keys).every(a=>a.every(v=>v.every(Number.isFinite)))))throw Error('Invalid');if(p.tabs)for(let v of p.tabs)validate({...v,version:1,tabs:null})}
-function missing(){let n=new Set(P.clips.filter(c=>c.file&&!assets.has(c.file)).map(c=>c.file)).size;say(n?n+' missing • Relink':'Local project');return n}
+function validate(p){if(p.version!==1||!Array.isArray(p.clips)||!p.tracks.length||!p.tracks.every(a=>/^[\w-]+$/.test(a.id)&&/^[TVA]\d+$/.test(a.name))||!p.clips.every(c=>/^[\w-]+$/.test(c.id)&&['text','counter','shape','video','audio','image','art','nest',...extra].includes(c.kind)&&p.tracks.some(r=>r.id===c.track)&&Number.isFinite(c.start+c.len)&&c.start>=0&&c.len>0&&Object.values(c.keys).every(a=>a.every(v=>v.every(Number.isFinite)))))throw Error('Invalid');if(p.tabs)for(let v of p.tabs)validate({...v,version:1,tabs:null})}
+function missing(){let seen=new Set();
+ function sources(page){
+  if(!page||seen.has(page))return [];
+  seen.add(page);return page.clips.flatMap(c=>c.ref?sources(P.tabs.find(s=>s.sid===c.ref)):[c])
+ }
+ let n=new Set(sources(P).filter(c=>c.file&&!assets.has(c.file)).map(c=>c.file)).size;say(n?n+' missing • Relink':'Local project');return n}
 // Inspect MP4/MOV track headers without decoding or buffering the footage.
 async function hasSound(file,el){
  if(el.audioTracks?.length||el.mozHasAudio===true||el.webkitAudioDecodedByteCount>0)return true;
@@ -477,27 +573,25 @@ async function hasSound(file,el){
  }catch{}
  return null
 }
-function availableLane(at,len,preferred,below){
- let free=r=>!r.lock&&!r.mute&&!P.clips.some(c=>c.track===r.id&&c.start<at+len&&c.start+c.len>at);
+function availableLane(at,len,preferred,type){
+ let free=r=>r.type===type&&!r.lock&&!r.mute&&!P.clips.some(c=>c.track===r.id&&c.start<at+len&&c.start+c.len>at);
  if(preferred&&free(preferred))return preferred;
- let rows=below?P.tracks.slice(P.tracks.indexOf(below)+1):P.tracks;
- let lane=rows.find(free);
- if(lane)return lane;
- let r=newTrack();
- if(below){P.tracks.shift();P.tracks.push(r)}
- return r
+ let rows=P.tracks.filter(free);
+ return (type==='A'?rows[0]:rows.at(-1))||newTrack(type)
 }
 function splitSound(c){
- let lane=availableLane(c.start,c.len,null,track(c));
+ let lane=availableLane(c.start,c.len,null,'A');
  let sound=clip('audio',0,c.start,c.len,{file:c.file,label:c.label,track:lane.id,limit:c.limit,offset:c.offset,rate:c.rate??100,volume:c.volume,keys:{volume:structuredClone(c.keys.volume||[]),rate:structuredClone(c.keys.rate||[])}});
  c.pictureOnly=true;P.clips.push(sound);return sound
 }
 function insertMedia(key,part='both',at=t,lane){
  let a=assets.get(key);if(!a||rendering)return;
+ if(lane?.type==='A'&&a.kind==='video'&&a.sound!==false)part='audio';
+ if(lane&&lane.type!==(part==='audio'||a.kind==='audio'?'A':'V'))return say('Use a matching V or A track');
  if(lane?.lock||lane?.mute)return say('Unlock and unmute this track first');
  pause();remember();at=Math.max(0,round(at));
  let kind=part==='audio'?'audio':a.kind;
- let r=availableLane(at,a.len,lane);
+ let r=availableLane(at,a.len,lane,kind==='audio'?'A':'V');
  let c=clip(kind,0,at,a.len,{file:key,label:a.name,limit:kind==='image'?null:a.len,track:r.id,pictureOnly:kind==='video'});
  P.clips.push(c);let rows=[c];
  if(kind==='video'&&part==='both'&&a.sound!==false)rows.push(splitSound(c));
@@ -548,7 +642,7 @@ async function render(sink){
 let before=t,stream;try{
 pause();rendering=true;stopRender=false;document.body.classList.add('busy');$('start').disabled=true;audio();await ac.resume();seek(0);
 await Promise.all([...players.values()].filter(v=>v.readyState<2||v.seeking).map(v=>new Promise(resolve=>{v.addEventListener('canplay',resolve,{once:true});setTimeout(resolve,2000)})));
-draw();stream=cv.captureStream(30);if(P.clips.some(c=>['audio','video','leader','bars'].includes(c.kind)))stream.addTrack(mix.stream.getAudioTracks()[0]);
+draw();stream=cv.captureStream(30);if(P.clips.some(c=>['audio','video','leader','bars','nest'].includes(c.kind)))stream.addTrack(mix.stream.getAudioTracks()[0]);
 let chunks=[],chain=Promise.resolve(),rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:7800000}),error;
 rec.ondataavailable=e=>{if(e.data.size){if(sink)chain=chain.then(()=>sink.write(e.data)).catch(x=>{error=x;stopRender=true});else chunks.push(e.data)}};
 let done=new Promise(resolve=>rec.onstop=resolve);rec.onerror=e=>{error=e.error;stopRender=true};rec.start(500);play();while(playing&&!stopRender)await new Promise(r=>setTimeout(r,25));pause();if(rec.state!=='inactive')rec.stop();await done;await chain;if(error)throw error;
@@ -566,15 +660,17 @@ function session(){
  P.marks=(Array.isArray(P.marks)?P.marks:[]).filter(m=>m&&Number.isFinite(m.at)&&m.at>=0&&typeof m.name==='string');
  for(let k of ['inAt','outAt'])if(!Number.isFinite(P[k])||P[k]<0)P[k]=null;
  markerList();
- P.tabs??=[];P.sequence??='Sequence 01';P.clips.forEach(normalize);
+ P.tabs??=[];for(let page of [P,...P.tabs]){page.sid??=uid();formatTracks(page)}
+ $('parentSeq').hidden=!P.tabs.some(s=>s.clips.some(c=>c.ref===P.sid));
+ P.sequence??='Sequence 01';P.clips.forEach(normalize);
  $('seqs').innerHTML=[P,...P.tabs].map((v,i)=>'<option value="'+i+'">'+esc(v.sequence)+'</option>').join('');
- $('seqs').value='0'
+ $('seqs').value='0';$('seqs').title=P.sequence
 }
 function swap(i,name){
  pause();remember();
- let {tracks,clips,sequence,ratio,marks,inAt,outAt,loop}=P;
- let next=i?P.tabs.splice(i-1,1)[0]:{tracks:project().tracks,clips:[],sequence:name,ratio};
- P.tabs.push({tracks,clips,sequence,ratio,marks,inAt,outAt,loop});Object.assign(P,{marks:[],inAt:null,outAt:null,loop:false},next);id=P.clips[0]?.id;t=0;refresh()
+ let {sid,tracks,clips,sequence,ratio,marks,inAt,outAt,loop}=P;
+ marked.clear();$('tracks').scrollTop=0;let next=i?P.tabs.splice(i-1,1)[0]:{tracks:project().tracks,clips:[],sequence:name,ratio};
+ P.tabs.push({sid,tracks,clips,sequence,ratio,marks,inAt,outAt,loop});Object.assign(P,{sid:uid(),marks:[],inAt:null,outAt:null,loop:false},next);id=P.clips[0]?.id;t=0;refresh()
 }
 $('seqs').onchange=e=>swap(+e.target.value);
 const items={'sequence':'Sequence','shortcut':'Project Shortcut','offline':'Offline File','adjust':'Adjustment Layer','bars':'Bars and Tone','black':'Black Video','solid':'Color Matte','clear':'Transparent Video','leader':'Universal Counting Leader'};
@@ -601,7 +697,7 @@ function relinkOffline(f,key,k,len){
 }
 function toneLevel(){
  if(!ac)return;
- let level=0;
+ let level=playing?nestedTone:0;
  if(playing)for(const c of P.clips)if(active(c)&&(c.kind==='bars'||(c.kind==='leader'&&Math.abs(t-c.start+c.offset-8)<.055)))level+=val(c,'volume')/100;
  if(!tone&&level){tone=ac.createOscillator();tone.frequency.value=1000;toneGain=ac.createGain();toneGain.gain.value=0;tone.connect(toneGain);toneGain.connect(mix);toneGain.connect(ac.destination);tone.start()}
  if(toneGain)toneGain.gain.setTargetAtTime(Math.min(.25,level),ac.currentTime,.004)
@@ -670,7 +766,7 @@ function editProperty(c,k,v){
  set(c,k,v)
 }
 function buttonAction(e,c){
- if(e.target.dataset.separate){
+ if(e.target.dataset.openNest){enterNest(c);return true}if(e.target.dataset.separate){
   if(assets.get(c.file)?.sound===false){say('No audio track');return true}
   pause();remember();let a=splitSound(c);chooseGroup([c,a],c.id);refresh();return true
  }
