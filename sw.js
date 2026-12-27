@@ -1,6 +1,6 @@
 // Offline copy of the app. Run "node tools/release.mjs" after changing any file, so BUILD and FILES match it.
-const BUILD='2c1eb6503113';
-const FILES=["index.html","manifest.webmanifest","app/boot.js","app/export.js","app/format.js","app/graph.js","app/media.js","app/motion.js","app/panel.js","app/pwa.js","app/scrub.js","app/shapes.js","app/store.js","app/text.js","lib/mediabunny-1.66.8.min.js","lib/mediabunny-aac-encoder-1.66.8.min.js","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];
+const BUILD='aa1fd54e3157';
+const FILES=["index.html","manifest.webmanifest","app/arrange.js","app/boot.js","app/catalogue.js","app/charts.js","app/cuts.js","app/export.js","app/format.js","app/graph.js","app/media.js","app/motion.js","app/panel.js","app/pwa.js","app/resize.js","app/scrub.js","app/shapes.js","app/space.js","app/store.js","app/templates.js","app/text.js","lib/mediabunny-1.66.8.min.js","lib/mediabunny-aac-encoder-1.66.8.min.js","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];
 const CACHE='amadal-app-'+BUILD,SHELL=new URL('./',self.location).href;
 const urls=()=>FILES.map(f=>new URL(f,SHELL).href);
 

@@ -59,16 +59,18 @@ function librarySearch(){
  let item=(n,tag)=>match(n)?'<button class=fxItem draggable=true data-fx="'+esc(n)+'"><small>'+tag+'</small> '+esc(n)+'</button>':'';
  let act=(n,k)=>match(n)?'<button data-clear="'+k+'"><small>×</small> '+n+'</button>':'';
  let looks=LOOKS.map(n=>item(n,'FX')).join('')+act('Reset look','look'),motions=MOTIONS.map(n=>item(n,'↗')).join('')+act('Remove motion','motion');
- $('fxResults').innerHTML=(looks&&'<h4>LOOK</h4>'+looks)+(motions&&'<h4>MOTION</h4>'+motions)||'<small>No matches</small>'
+ let cuts=Object.entries(CUTS).filter(([,k])=>match(k.label)).map(([k,d])=>'<button class=fxItem draggable=true data-cutadd="'+k+'"><small>'+d.icon+'</small> '+d.label+'</button>').join('');
+ $('fxResults').innerHTML=(cuts&&'<h4>TRANSITIONS</h4><p>Drag onto a cut where two clips touch, or click to use the cut nearest the playhead.</p>'+cuts)+(looks&&'<h4>LOOK</h4>'+looks)+(motions&&'<h4>MOTION</h4>'+motions)||'<small>No matches</small>'
 }
 $('fxSearch').oninput=librarySearch;
 $('fxResults').onclick=e=>{
  // The second click of a double-click is not a second effect.
  let b=e.target.closest('button');if(!b||e.detail>1)return;
- if(b.dataset.clear)clearEffects(group(),b.dataset.clear==='look');else applyEffect(b.dataset.fx,group())
+ if(b.dataset.cutadd)applyCut(b.dataset.cutadd);else if(b.dataset.clear)clearEffects(group(),b.dataset.clear==='look');else applyEffect(b.dataset.fx,group())
 };
 const FXMIME='application/x-amadal-effect';
 $('fxResults').ondragstart=e=>{
+ let k=e.target.closest?.('[data-cutadd]')?.dataset.cutadd;if(k){e.dataTransfer.setData(CUTMIME,k);e.dataTransfer.effectAllowed='copy';e.target.classList.add('dragging');return}
  let n=e.target.closest?.('[data-fx]')?.dataset.fx;if(!n)return;
  e.dataTransfer.setData(FXMIME,n);e.dataTransfer.effectAllowed='copy';e.target.classList.add('dragging')
 };
@@ -222,18 +224,21 @@ function panelClick(e,c,d){
 function inspect(){
  let c=selected(),b=$('inspector'),top=b.scrollTop;
  $('autoKey').className=P.auto?'on':'';$('autoKey').setAttribute('aria-pressed',!!P.auto);
+ if(c&&cutSel===c.id&&c.cut){b.innerHTML=cutPanel(c);return}
  if(!c||track(c).lock){b.innerHTML='<div id=ecHead><h3>Effect Controls</h3></div><small>'+(c?'This track is locked.':'Select a clip to edit it.')+'</small>';return}
  let input=(k,label,type='number',attrs='')=>'<label>'+label+'<input id="prop'+k+'" data-k="'+k+'" type="'+type+'" '+attrs+' value="'+esc(c[k])+'" dir="auto"></label>',check=(k,label)=>'<label class=grow><input type=checkbox data-k="'+k+'" '+(c[k]?'checked':'')+'> '+label+'</label>',pick=(k,label,list)=>'<label>'+label+'<select data-k="'+k+'">'+list.map(([v,n])=>'<option value="'+v+'" '+(String(c[k]??list[0][0])===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
- let all=hasMore().every(k=>moreOpen.has(k));
+ let u=useOf(c),all=hasMore().every(k=>moreOpen.has(k));
  let html='<div id=ecHead><div class=row><h3 title="Effect Controls">'+esc(clipName(c))+'</h3><span class=seg><button data-level=basic class="'+(moreOpen.size?'':'on')+'">Basic</button><button data-level=all class="'+(all?'on':'')+'">Advanced</button></span><button data-panel=reset title="Reset this panel to its default layout" aria-label="Reset panel layout">↺</button></div>'+
  '<div class=row><input id=ecTime aria-label="Playhead time" title="Playhead time. Type m:ss:frames, seconds, or +10 frames" autocomplete=off><small class=grow id=ecLocal></small><button data-ec=out title="Zoom out (Ctrl+wheel)">−</button><button data-ec=in title="Zoom in (Ctrl+wheel)">＋</button><button data-ec=fit title="Show the whole clip">Fit</button></div><div id=ecRuler></div><div id=ecNav title="Drag to scroll, drag the ends to zoom"><i><u data-end=l style="left:0"></u><u data-end=r style="right:0"></u></i></div></div>'+
- (graphOpen?'':keyBar(c))+(c.ref?'<button data-open-nest="1">Open '+esc(c.label)+'</button>':'');
+ (graphOpen?'':keyBar(c))+(u?templateCard(u):'')+(c.ref&&!u?.clip?'<button data-open-nest="1">Open '+esc(c.label)+'</button>':'');
  if(['text','counter'].includes(c.kind))html+=card(c,'Text',(c.kind==='text'?'<label>Text<textarea id=proptext data-k=text rows=2 dir=auto>'+esc(c.text)+'</textarea></label>':input('text','Suffix','text')+input('value','Target')+propRow(c,'count'))+'<div class=pair>'+input('size','Font size')+input('color','Fill','color')+'</div>'+(c.kind==='text'&&(c.keys.reveal?.length||c.reveal<100)?propRow(c,'reveal'):''),textMore(c,input,check,pick));
  if(c.kind==='shape'){
   let line=openShape(c),r=c.shape==='rect',strokes='<div class=pair>'+input('line','Stroke','color')+(line?'<span></span>':'')+'</div>'+propRow(c,'lw');
   html+=card(c,'Shape',(line?'':'<div class=pair>'+input('color','Fill','color')+input('line','Stroke','color')+'</div>')+(line?strokes:'')+rows(c,isLine(c)?['width',...(c.shape==='arrow'?['head']:[])]:['width','height',...(c.shape==='polygon'?['sides']:c.shape==='star'?['tips','inner']:[]),...(['ellipse','path'].includes(c.shape)||c.corners&&r?[]:['rad']),...(c.corners&&r?['r1','r2','r3','r4']:[]),'lw'].filter(k=>!line||k!=='lw'))+(c.shape==='path'?'<div class=row><button data-path-edit=1>Edit points</button><small>Alt-click removes a point</small></div>':''),
    (r?'<div class=row>'+check('corners','Individual corners')+'</div>':'')+rows(c,[...(line?[]:['fillA']),'lineA','dash','gap','from','to','shift',...(c.shape==='arrow'?[]:['head']),'shadow'])+'<div class=pair>'+pick('cap','Line ends',[['round','Round'],['butt','Flat'],['square','Square']])+pick('marker','Tip',c.shape==='arrow'?[['arrow','Arrow'],['dot','Dot']]:[['','None'],['dot','Dot'],['arrow','Arrow']])+'</div>'+(line?'':'<div class=row><label class=grow><input type=checkbox data-fill2 '+(c.color2?'checked':'')+'> Gradient</label></div>'+(c.color2?'<div class=pair>'+input('color2','Second colour','color')+pick('grad','Direction',[['90','Down'],['0','Right'],['45','Diagonal']])+'</div>':'')))
  }
+ if(c.kind==='chart')html+=chartCard(c,input,pick);
+ if(['image','video'].includes(c.kind))html+=frameCard(c);
  if(['path','solid'].includes(c.kind))html+=input('color','Fill','color');
  if(usable(c)){
   let parents=P.clips.filter(a=>a!==c&&usable(a)&&!followsClip(a,c.id));
@@ -282,6 +287,8 @@ let colorEdit=null;
 $('inspector').oninput=e=>{let el=e.target,c=selected();if(el.type!=='color'||!c||!el.dataset.k)return;if(colorEdit!==el){remember();colorEdit=el}c[el.dataset.k]=el.value;draw()};
 $('inspector').onchange=e=>{
  let el=e.target,c=selected(),d=el.dataset;if(!c||el.id==='ecTime')return;
+ if(d.cd)return editChart(el);
+ if(templateChange(el))return;
  if(el.type==='color'&&colorEdit===el){colorEdit=null;return refresh()}
  let v=el.type==='number'?+el.value:el.type==='checkbox'?el.checked:el.value;
  if(el.type==='number'&&(el.value===''||!Number.isFinite(v)))return inspect();
@@ -289,6 +296,7 @@ $('inspector').onchange=e=>{
  if(d.addfx!==undefined){if(v)applyEffect(v,[c]);return}
  if(d.nestframe!==undefined){remember();if(v)c.frame='parent';else delete c.frame;return refresh()}
  if(d.parent!==undefined){remember();if(!linkClip(c,v))say('That would make a loop');refresh();return}
+ if(d.cutk)return cutEdit(d.cutk,v);
  if(d.kt)return editKeys(d.kt,v);
  if(d.quick)return quickEdit(c,c.fx.find(f=>f.id===el.closest('[data-fx]').dataset.fx),d.quick,v);
  if(d.fill2!==undefined){remember();if(v)c.color2='#2b6cb0';else delete c.color2;return refresh()}
@@ -318,6 +326,10 @@ $('inspector').addEventListener('toggle',e=>{let g=e.target.dataset?.g;if(g&&(gr
 $('inspector').onclick=e=>{
  let c=selected(),b=e.target.closest('button,input[data-act]');if(!c||!b)return;
  let d=b.dataset,f=c.fx.find(f=>f.id===b.closest('[data-fx]')?.dataset.fx);
+ if(d.cutdo)return cutAction(d.cutdo);
+ if(d.cd){if(d.addRow||d.dropRow!==undefined)editChart(b);return}
+ if(templateClick(e,c,d))return;
+ if(d.boxed){let [w,h]=sourceSize(c,assets.get(c.file)?.el,stageW,stageH);remember();c.boxW=Math.round(w);c.boxH=Math.round(h);return refresh()}
  if(panelClick(e,c,d))return;
  if(d.act){
   if(d.act!=='toggle')e.preventDefault();
@@ -461,6 +473,7 @@ function motionMove(e){
   let p=propOf(m.c,m.path);commitProp(p,m.v+dx*m.step*(e.shiftKey?10:e.altKey?.1:1));draw();timeline();return
  }else if(m.kind==='anchor')anchorMove(e,m);
  else if(m.kind==='nav')return navMove(e,m);
+ else if(m.kind==='cut')cutMove(e,m);
  else if(m.kind==='shape')shapeMove(e,m);
  else if(m.kind==='pathPoint')pathPointMove(e,m);
  else if(m.kind==='keys'){if(dragKeys(m,dx/m.scale))t=clamp(m.c.start+m.lead[0]+m.zero,0,end())}

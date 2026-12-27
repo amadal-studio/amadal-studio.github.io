@@ -211,7 +211,7 @@ function runEffects(c,u,s,W,H){
 // Timing edits. Keys outside the visible part of a clip are kept, so a trim or split never changes the curve.
 const shiftKeys=(keys,d)=>Object.fromEntries(Object.entries(keys).map(([k,a])=>[k,a.map(p=>[p[0]-d,p[1],structuredClone(p[2])])]));
 function pinFades(c){for(let f of c.fx)if(f.len==null&&f.fadeOut>0)f.len=c.len-f.start}
-function freshEffects(c){for(let f of c.fx)f.id=uid();return c}
+function freshEffects(c){for(let f of c.fx)f.id=uid();delete c.cut;return c}
 
 // Parenting: a child follows its parent's position, scale and rotation from the moment it was linked.
 const ownScale=c=>{let s=val(c,'scale')/100;return [s*(c.uniform?1:val(c,'wide')/100),s*(c.uniform?1:val(c,'high')/100)]};
@@ -250,6 +250,7 @@ function releaseLinks(leaving){
 function remapLinks(copies,from){
  let ids=new Map(from.map((c,i)=>[c.id,copies[i].id]));
  for(let c of copies)if(ids.has(c.link?.id))c.link.id=ids.get(c.link.id);
+ from.forEach((c,i)=>{if(c.cut&&ids.has(c.cut.from))copies[i].cut={...c.cut,id:uid(),from:ids.get(c.cut.from)}});
  return copies
 }
 

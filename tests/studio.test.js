@@ -345,6 +345,95 @@ test('shapes: draw, constrain, round, stroke, pen path, animate, lock',async()=>
  await ev(()=>{track(selected()).lock=true;refresh()});let hold=await ev(()=>JSON.stringify(P.clips)),n=await ev(()=>P.clips.length);await p.keyboard.press('v');await drag(pts[1],[pts[1][0]-50,pts[1][1]]);assert.equal(await ev(()=>P.clips.length),n);assert.equal(await ev(()=>JSON.stringify(P.clips.filter(c=>track(c).lock))),JSON.stringify(JSON.parse(hold).filter((c,i)=>JSON.parse(hold)[i].shape==='path'&&JSON.parse(hold)[i].id===c.id)),'locked layer');
  let want=await ev(()=>JSON.stringify(P.clips));await saved();await open();assert.equal(await ev(()=>JSON.stringify(P.clips)),want)
 });
+test('workspaces, Source Monitor span, align, transition and stagger; undo returns to the start',async()=>{
+ await fresh();await p.setInputFiles('#files',file('flash.mp4'));await p.waitForFunction(()=>P.media.length===1);await saved();
+ // A span marked in the Source Monitor is the only part that is inserted.
+ await ev(()=>openSource(P.media[0].key));assert(await p.locator('#source').isVisible());
+ await ev(()=>{P.media[0].in=.5;P.media[0].out=1.5});let steps=await ev(()=>undo.length),start=await ev(()=>JSON.stringify([P.clips,P.tracks]));
+ await ev(()=>{let m=P.media[0];insertMedia(m.key,'both',2,undefined,[m.in,m.out])});assert.deepEqual(await ev(()=>P.clips.map(c=>[c.kind,c.start,c.offset,c.len])),[['video',2,.5,1],['audio',2,.5,1]]);
+ // Workspace switches move panels only.
+ await ev(()=>{id=P.clips[0].id;seek(2.4)});let state=()=>ev(()=>JSON.stringify([P,t,id]));let was=await state();for(let s of ['motion','edit','motion','edit']){await ev(s=>setSpace(s),s);assert.equal(await state(),was,s)}
+ // Align three layers to the frame, then to each other.
+ await ev(()=>{remember();let rows=[[20,30],[45,60],[80,75]].map(([x,y],i)=>{let r=newTrack(),c=clip('shape',0,0,4,{x,y,width:200+i*60,height:120,schema:2,fx:[]});c.track=r.id;P.clips.push(c);return c});chooseGroup(rows,rows[0].id);seek(1);refresh()});
+ let edges=()=>ev(()=>hits.filter(h=>marked.has(h.c.id)).map(h=>h.m.transformPoint(new DOMPoint(-h.w/2,0)).x));await p.click('#alignMenu');await p.selectOption('#alignTo','frame');await p.click('[data-align=left]');for(let x of await edges())near(x,0,.6);await p.click('[data-align=spreadY]');let ys=await ev(()=>hits.filter(h=>marked.has(h.c.id)).map(h=>h.y).sort((a,b)=>a-b));near(ys[1]-ys[0],ys[2]-ys[1],.6);await p.keyboard.press('Escape');
+ // A transition between two neighbours shows both, and only between them.
+ await ev(()=>{remember();let r=newTrack(),a=clip('solid',0,5,2,{color:'#ff0000'}),b=clip('solid',0,7,2,{color:'#0000ff'});a.track=b.track=r.id;P.clips.push(a,b);chooseGroup([a,b],b.id);seek(7);refresh();applyCut('dissolve')});
+ let px=u=>ev(u=>{let k=[id,t];id=null;marked.clear();t=u;paint();let d=g.getImageData(960,540,1,1).data;[id,t]=k;return [d[0],d[2]]},u);assert.deepEqual(await px(5.2),[255,0]);assert.deepEqual(await px(8.8),[0,255]);let mid=await px(7);assert(mid[0]>70&&mid[2]!==0&&mid[1]>70,'both clips at the cut: '+mid);
+ // Five layers start one after another, five frames apart.
+ await ev(()=>{remember();let rows=[0,1,2,3,4].map(i=>{let c=clip('text',0,10,3,{text:'L'+i,y:20+i*14,schema:2,fx:[]});c.track=newTrack().id;P.clips.push(c);return c});chooseGroup(rows,rows[0].id);refresh()});
+ await p.click('#stagger');await p.selectOption('#sgAnim','Rise');await p.fill('#sgValue','5');await p.locator('#sgValue').press('Tab');await p.click('[data-stag=apply]');
+ let at=await ev(()=>P.clips.filter(c=>/^L\d$/.test(c.text)).sort((a,b)=>a.text<b.text?-1:1).map(c=>{let f=c.fx.at(-1);return Math.round((c.start+f.start+f.keys.progress[0][0])*30)}));for(let i=1;i<5;i++)assert.equal(Math.abs(at[i]-at[i-1]),5,String(at));
+ for(let n=await ev(()=>undo.length);n>steps;n--)await p.click('#undo');assert.equal(await ev(()=>JSON.stringify([P.clips,P.tracks])),start,'undo returns to the start');assert(await ev(()=>redo.length>0))
+});
+test('templates: two independent copies, brand kit, own picture, portrait version, reopen and export',async()=>{
+ await fresh();await p.setInputFiles('#files',file('card.png'));await p.waitForFunction(()=>P.media.length===1);
+ // Build a small composition by hand and save it.
+ await ev(()=>{let r=[...P.tracks].filter(r=>r.type==='V'),s=(kind,i,o)=>{let c=clip(kind,0,0,3,{schema:2,fx:[],...o});c.track=r[i].id;return c};P.clips=[s('text',0,{text:'العنوان ديالي',y:25}),s('counter',1,{value:500,text:'MAD',tight:false,y:75,keys:{count:[[0,0,{e:'Linear'}],[1,100,{e:'Linear'}]]}}),s('image',2,{file:P.media[0].key,label:'card.png',boxW:600,boxH:300,limit:null}),s('shape',3,{width:1920,height:1080,color:'#203040'})];chooseGroup(P.clips,P.clips[0].id);refresh()});
+ await p.click('#tabgraphicBin');await p.click('#saveTpl');await p.fill('#tbName','My card');assert(await p.locator('#tbVars [data-tn]').count()>=5);await p.click('#tbSave');await p.waitForFunction(()=>mine.some(x=>x.name==='My card'));
+ assert.equal(await ev(()=>JSON.stringify(mine.at(-1)).includes('card.png|')),false,'an exposed picture does not carry the file');
+ await ev(()=>{remember();P.clips=[];refresh()});let main='[data-add-tpl="'+await ev(()=>mine.at(-1).id)+'"]';
+ await p.click(main);await ev(()=>seek(3));await p.waitForTimeout(500);await p.click(main);assert.deepEqual(await ev(()=>P.clips.map(c=>[c.kind,c.start,c.len])),[['nest',0,3],['nest',3,3]]);assert.notEqual(await ev(()=>P.clips[0].ref),await ev(()=>P.clips[1].ref));
+ let first=await look(1.5),second=await look(4.5);assert.equal(first,second);
+ await ev(()=>{chooseGroup([P.clips[1]],P.clips[1].id);refresh()});let field=l=>p.locator('.tplCard label',{hasText:l}).locator('textarea,input,select').first();
+ await p.locator('.tplCard textarea').first().fill('عنوان ثاني');await p.locator('.tplCard textarea').first().dispatchEvent('change');assert.equal(await look(1.5),first);let texts=await look(4.5);assert.notEqual(texts,second);
+ await field('Value').fill('900');await field('Value').press('Enter');let numbers=await look(4.5);assert.notEqual(numbers,texts);
+ await field('Picture').selectOption({label:'card.png'});let pictures=await look(4.5);assert.notEqual(pictures,numbers);assert.equal(await look(1.5),first,'the first copy never changes');
+ // Brand kit reaches linked fields only.
+ await p.click('#newKit');await p.fill('#kitBody [data-kf=name]','Client');await p.locator('#kitBody [data-kc=text]').fill('#ff00aa');await p.locator('#kitBody [data-kc=text]').dispatchEvent('change');await p.click('#kitForm .blue');await p.waitForFunction(()=>kits.length===1&&!$('kitBox').open);
+ await p.locator('.tplCard [data-more=Template]').click();await p.locator('[data-brandlink]').last().click();let free=await ev(()=>useOf(selected()).use.vars.find(v=>v.free).label);
+ await p.click('[data-apply-kit]');await p.waitForFunction(()=>$('note').textContent.includes('applied'));let vars=await ev(()=>useOf(selected()).use.vars.filter(v=>v.brand==='text').map(v=>[v.label,v.value]));for(let [l,v] of vars)assert.equal(v==='#ff00aa',l!==free,l);assert.equal(await look(1.5),first);let branded=await look(4.5);assert.notEqual(branded,pictures);
+ // Duplicating copies the contents too.
+ await ev(()=>edit('dup'));assert.equal(await ev(()=>new Set(P.clips.map(c=>c.ref)).size),3);await p.click('#undo');
+ // Longer: the layers follow, the first copy does not.
+ await ev(()=>{chooseGroup([P.clips[1]],P.clips[1].id);refresh()});await p.locator('[data-uselen]').fill('5');await p.locator('[data-uselen]').press('Enter');assert.deepEqual(await ev(()=>P.clips.map(c=>[c.len,Math.max(...P.tabs.find(s=>s.sid===c.ref).clips.map(a=>a.start+a.len))])),[[3,3],[5,5]]);await p.click('#undo');
+ // A portrait version is a new sequence with its own copies.
+ let wide=await ev(()=>{let {tabs,media,...o}=P;return JSON.stringify([o.clips,P.tabs.map(s=>s.clips)])});await p.click('#variant');await p.selectOption('#rzRatio','port');await p.click('#resizeForm .blue');assert.deepEqual(await ev(()=>[P.w,P.h,P.clips.length]),[1080,1920,2]);
+ let out=await ev(()=>{let bad=[];for(let c of P.clips){let s=P.tabs.find(s=>s.sid===c.ref);if(s.w!==1080||s.h!==1920)bad.push('size');let keep=[P,t,stageW,stageH];P=s;t=2;[stageW,stageH]=[s.w,s.h];for(let a of s.clips){if(a.kind==='shape')continue;let v=a.file?assets.get(a.file).el:null,[w,h]=sourceSize(a,v,1080,1920),k=val(a,'scale')/100,x=val(a,'x')*10.8,y=val(a,'y')*19.2;if(x-w*k/2<1080*.05||x+w*k/2>1080*.95||y-h*k/2<1920*.05||y+h*k/2>1920*.95)bad.push(a.kind+' '+[x,y,w*k,h*k].map(Math.round))}[P,t,stageW,stageH]=keep}return bad});assert.deepEqual(out,[],'inside the margins');
+ await p.screenshot({path:file('portrait-version.png')});let index=await ev(()=>P.tabs.findIndex(s=>s.sequence==='Sequence 01')+1);await p.selectOption('#seqs',String(index));assert.equal(await ev(()=>{let {tabs,media,...o}=P;return JSON.stringify([o.clips,P.tabs.filter(s=>o.clips.some(c=>c.ref===s.sid)).map(s=>s.clips)])}),wide,'the original is unchanged');
+ // Reopen, export, and compare the file with the preview. The template itself survives in the library.
+ await saved();await open();await p.waitForFunction(()=>assets.size===1&&mine.length===1&&kits.length===1);assert.equal(await look(1.5),first);assert.equal(await look(4.5),branded);let r=await exportFile('templates.mp4');assert.equal(+r.video.nb_read_frames,180);
+ // The file format accepts its own output and refuses code or broken data.
+ let round=await ev(()=>{let x=mine[0],y=readTemplate(templateFile(x)),refuse=f=>{let q=JSON.parse(templateFile(x));f(q);try{readTemplate(JSON.stringify(q));return false}catch{return true}};return [y.vars.length===x.vars.length,refuse(q=>q.vars[0].to[0].path='onclick'),refuse(q=>q.vars[0].type='script'),refuse(q=>q.pages[0].w=9e9),refuse(q=>q.pages[0].clips[0].part='"><img>'),refuse(q=>q.pages=[])]});assert.deepEqual(round,[true,true,true,true,true,true])
+});
+test('catalogue: 50 templates move, and every control changes the picture',async()=>{
+ await fresh();await p.setInputFiles('#files',file('card.png'));await p.waitForFunction(()=>P.media.length===1);
+ let info=await ev(()=>BUILTINS.map(x=>[x.id,x.cat]));assert.equal(new Set(info.map(x=>x[0])).size,50);let count={};for(let [,c] of info)count[c]=(count[c]||0)+1;assert.deepEqual(count,{num:10,text:12,img:10,path:6,info:12});
+ let report=[];
+ for(let [i] of info.entries()){
+  let r=await ev(i=>{
+   let x=BUILTINS[i],q=document.createElement('canvas'),bad=[],shot=(pages,u)=>{renderPage(pages,u,q);let d=q.getContext('2d').getImageData(0,0,q.width,q.height).data,h=0;for(let k=0;k<d.length;k++)h=Math.imul(h,31)+d[k]|0;return h},times=[.3,.75,1.4,2.2,x.len*.7,x.len*.92],name='';
+   for(let [w,h] of [[1920,1080],[1080,1920]]){
+    q.width=w/4;q.height=h/4;let pages=templatePages(x,w,h),page=pages[0],base=times.map(u=>shot(pages,u));if(new Set(base).size<4)bad.push('hardly moves at '+w);
+    try{validate({...page,version:1})}catch{bad.push('not valid')}if(!validUse(page.use))bad.push('controls not valid');
+    if(w<h)continue;
+    for(let j=0;j<page.use.vars.length;j++){
+     let copy=structuredClone(pages),v=copy[0].use.vars[j],still=base;
+     // Framing needs room to move inside the frame, so it is tried on an enlarged picture.
+     if(v.label.includes('framing')){let z=copy[0].use.vars.find(a=>a.id===v.id.slice(0,-1)+'Z');setVar({clips:copy[0].clips},z,250);still=times.map(u=>shot(copy,u))}
+     let n={text:'ⴰⵎⴰⴷⴰⵍ بدل',color:'#13c04a',image:P.media[0].key,font:'monospace',data:[{label:'A',value:3},{label:'B',value:9}],path:{base:[100,60],paths:[{closed:false,pts:[[-50,-30,0,0,0,0],[50,30,0,0,0,0]]},{closed:true,pts:[[-50,0,0,0,0,0],[0,-30,0,0,0,0],[20,30,0,0,0,0]]}]},choice:v.options?.find(o=>o[0]!==v.value)?.[0]}[v.type]??(v.max&&v.value>v.max*.6?v.value*.4+(v.min||0):v.value*1.6+3);
+     setVar({clips:copy[0].clips},v,n);if(times.concat(v.to.some(b=>b.path.startsWith('keytime'))?[1.9,2.35,3.2]:[]).every((u,k)=>shot(copy,u)===(still[k]??shot(pages,u))))bad.push('"'+v.label+'" does nothing')
+    }
+    name=x.name+' | '+CATS[x.cat]+' | '+page.clips.length+' layers | '+page.use.vars.map(v=>v.label).join(', ')
+   }
+   return {id:x.id,name,bad}
+  },i);report.push(r)
+ }
+ fs.writeFileSync(file('catalogue.json'),JSON.stringify(report,null,1));assert.deepEqual(report.filter(r=>r.bad.length).map(r=>r.id+': '+r.bad.join('; ')),[]);
+ // The library shows stills, moves one at a time, and finds things.
+ await p.click('#tabgraphicBin');await p.click('[data-cat=all]');await p.locator('[data-tpl=kpi]').hover();await p.waitForFunction(()=>moving);await p.locator('[data-tpl=timer]').hover();await p.waitForFunction(()=>moving?.tpl.id==='timer');await p.mouse.move(700,300);await p.waitForFunction(()=>!moving);
+ await p.fill('#tplSearch','signature');assert(await p.locator('.tpl').count()>=1);await p.locator('[data-tpl=signature]').hover();await p.click('[data-star=signature]');await p.fill('#tplSearch','');await p.click('[data-cat=fav]');assert.equal(await p.locator('.tpl').count(),1);await p.click('[data-star=signature]');await p.click('[data-cat=all]');
+ // Inserted as layers, a template is still one set of controls.
+ await p.selectOption('#insertAs','layers');await p.click('[data-add-tpl=progress-bar]');assert(await ev(()=>P.clips.length>4&&P.clips.every(c=>c.use)));let a=await look(3);await p.locator('.tplCard label',{hasText:'Percent'}).locator('input').first().fill('25');await p.locator('.tplCard label',{hasText:'Percent'}).locator('input').first().press('Enter');assert.notEqual(await look(3),a);assert.deepEqual(await ev(()=>[P.clips.find(c=>c.part==='percent').value,P.clips.find(c=>c.part==='fill').keys.to.at(-1)[1]]),[25,25]);await p.selectOption('#insertAs','comp')
+});
+test('offline: open, add a template, edit it, save, reopen and export without a network',async()=>{
+ await fresh();await p.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:30000}).catch(()=>{});await p.reload();await p.waitForFunction(()=>navigator.serviceWorker.controller);await p.setInputFiles('#files',file('flash.mp4'));await p.waitForFunction(()=>P.media.length===1);await ev(()=>{insertMedia(P.media[0].key,'both',0);P.clips.forEach(c=>c.len=2);refresh()});await saved();
+ await ctx.setOffline(true);await new Promise(r=>server.close(()=>r())||server.closeAllConnections());
+ try{
+  await open();await p.click('#tabgraphicBin');await ev(()=>seek(0));await p.click('[data-add-tpl=kpi]');await p.locator('.tplCard label',{hasText:'Value'}).locator('input').first().fill('777');await p.locator('.tplCard label',{hasText:'Value'}).locator('input').first().press('Enter');
+  await ev(()=>{setUseLength(useOf(selected()),2);let c=clip('shape',0,0,2,{width:200,height:200,rad:0});c.track=newTrack().id;c.keys.rad=[[0,0,{e:'Linear'}],[1,100,{e:'Linear'}]];P.clips.push(c);refresh()});
+  let want=await look(1.5);await saved();await open();await p.waitForFunction(()=>assets.size===1);assert.equal(await look(1.5),want);let r=await exportFile('offline.mp4');assert.equal(+r.video.nb_read_frames,60);assert(r.audio)
+ }finally{await ctx.setOffline(false);await new Promise(r=>server.listen(port,r))}
+});
 (async()=>{
  await launch();let bad=0;
  for(let [name,run] of tests){if(only&&!only.test(name))continue;let s=Date.now();try{await run();if(errors.length)throw Error('Page error: '+errors.splice(0).join('\n'));console.log('ok   '+name+' ('+((Date.now()-s)/1000).toFixed(1)+' s)')}catch(e){bad++;errors.length=0;console.log('FAIL '+name+'\n     '+String(e.stack).split('\n').slice(0,9).join('\n     '));await p.screenshot({path:file('fail-'+bad+'.png')}).catch(()=>{});await ev(()=>{if($('modal').open)$('modal').close();$('projectsPanel').close();$('seqDialog').close()}).catch(()=>{})}}

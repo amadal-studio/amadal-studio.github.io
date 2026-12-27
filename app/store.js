@@ -50,11 +50,11 @@ async function flush(){
  })();
  return saving
 }
-async function keepVersion({pid,name,updated,data}){
+async function keepVersion({pid,name,updated,data,keep}){
  let rows=(await dbAll('versions')).filter(v=>v.pid===pid);
  if(rows.at(-1)?.data===data)return;
- await dbPut('versions',{pid,name,updated,data});
- for(let old of rows.slice(0,-9))await dbDel('versions',old.n)
+ await dbPut('versions',{pid,name,updated,data,...(keep?{keep}:{})});
+ for(let old of rows.filter(v=>!v.keep).slice(0,-9))await dbDel('versions',old.n)
 }
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 addEventListener('beforeunload',e=>{if(unsaved||rendering){flush();e.preventDefault()}});
@@ -75,7 +75,7 @@ async function openProject(p,handle=null){
  endTitle(false);
  for(let [key,v] of [...players])closePlayer(key,v);
  undo=[];redo=[];marked.clear();keySel.clear();openTracks.clear();t=0;id=null;fileHandle=handle;lastVersion=0;
- P=p;P.pid??=uid();await claim(P.pid);
+ src.key&&closeSource(true);cutSel=null;P=p;P.pid??=uid();await claim(P.pid);
  id=P.clips[0]?.id;refresh();renderBin();
  await restoreMedia();for(let a of assets.values())findProxy(a);
  return true
@@ -138,7 +138,7 @@ $('projectsPanel').onclick=async e=>{
   $('versionRows').innerHTML=rows.map(v=>'<div class=row><span class=grow>'+when(v.updated)+'</span><button data-version="'+v.n+'">Open as a copy</button></div>').join('')||'<small>No earlier versions yet.</small>'
  }
  if(d.version){let v=await dbGet('versions',+d.version),p=JSON.parse(v.data);p.pid=uid();p.name+=' (restored)';panel.close();openProject(p)}
- if(d.open){let r=await dbGet('projects',d.open);panel.close();await openProject(JSON.parse(r.data),r.handle||null)}
+ if(d.open){let r=await dbGet('projects',d.open),p=JSON.parse(r.data);await keepOriginal(r,p).catch(()=>{});panel.close();await openProject(p,r.handle||null)}
  if(d.delete&&confirm('Delete this project from this device? Project files you saved elsewhere stay.')){
   await dbDel('projects',d.delete);for(let v of await dbAll('versions'))if(v.pid===d.delete)await dbDel('versions',v.n);projectsPanel()
  }
@@ -149,9 +149,14 @@ $('projectsPanel').onclick=async e=>{
  if(d.act==='media'&&confirm('Forget all stored media on this device? Your original files stay where they are, but projects will ask you to relink them.')){await dbClear('media');for(let a of assets.values())a.kept='session';renderBin();projectsPanel()}
 };
 
+// A project last saved by an older version is kept as it was, once, before this version saves over it.
+async function keepOriginal(r,p){
+ if(p.fps!==undefined||(await dbAll('versions')).some(v=>v.pid===r.pid&&v.keep))return;
+ await keepVersion({...r,name:r.name+' (before 0.10)',keep:true})
+}
 async function firstProject(){
  let read=async()=>{
-  try{let pid=localStorage.getItem('amadal-last'),r=pid&&await dbGet('projects',pid);if(r){let p=JSON.parse(r.data);validate(p);fileHandle=r.handle||null;return p}}catch{}
+  try{let pid=localStorage.getItem('amadal-last'),r=pid&&await dbGet('projects',pid);if(r){let p=JSON.parse(r.data);validate(p);await keepOriginal(r,p).catch(()=>{});fileHandle=r.handle||null;return p}}catch{}
   // First start of this version: take over the project the old version kept, and leave that copy untouched.
   try{let p=JSON.parse(localStorage.getItem(cacheKey));validate(p);return p}catch{}
  };

@@ -117,7 +117,7 @@ function drawShape(c,w,h,k){
  }
 }
 const validPaths=c=>c.shape!=='path'||(c.base?.length===2&&c.base.every(v=>finite(v)&&v>0)&&Array.isArray(c.paths)&&c.paths.length>0&&c.paths.every(p=>p.pts?.length>1&&p.pts.length<5000&&p.pts.every(q=>q.length===6&&q.every(finite))));
-const validKind=c=>Object.keys(kindDef(c)||{}).every(k=>c[k]===undefined||finite(c[k])||k==='points')&&(c.kind!=='shape'||((c.shape===undefined||c.shape==='path'||c.shape in SHAPES)&&validPaths(c)));
+const validKind=c=>Object.keys(kindDef(c)||{}).every(k=>c[k]===undefined||finite(c[k])||k==='points')&&(c.kind!=='chart'||c.chart in CHARTS&&validData(c.data))&&(c.kind!=='shape'||((c.shape===undefined||c.shape==='path'||c.shape in SHAPES)&&validPaths(c)));
 
 /* ---------- shape tool ---------- */
 let shapeKind='rect';

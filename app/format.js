@@ -77,7 +77,7 @@ function seqCheck(){
  }
  seqField('SnapRow').hidden=!off;seqField('Note').textContent=note;seqField('Go').disabled=!ok;return ok
 }
-async function matchMedia(key){
+async function fitToMedia(key){
  let a=assets.get(key),w=a.el.videoWidth||a.el.naturalWidth,h=a.el.videoHeight||a.el.naturalHeight,k=Math.min(1,4096/Math.max(w,h));
  seqField('W').value=Math.max(64,even(w*k));seqField('H').value=Math.max(64,even(h*k));seqCheck();
  if(a.kind!=='video')return;
@@ -88,7 +88,7 @@ async function matchMedia(key){
   seqField('Note').textContent='Source: '+w+' × '+h+', '+num(a.fps)+' fps.'+(Math.abs(best-a.fps)>.2?' Nearest supported rate: '+best+' fps.':'')
  }catch{seqField('Note').textContent='The frame rate of this file could not be read. Choose one.'}
 }
-seqField('Preset').onchange=e=>{let v=e.target.value,f=FORMATS[v];if(v.startsWith('media:'))return matchMedia(v.slice(6));if(f){seqField('W').value=f[1];seqField('H').value=f[2]}else seqField('W').focus();seqCheck()};
+seqField('Preset').onchange=e=>{let v=e.target.value,f=FORMATS[v];if(v.startsWith('media:'))return fitToMedia(v.slice(6));if(f){seqField('W').value=f[1];seqField('H').value=f[2]}else seqField('W').focus();seqCheck()};
 for(let k of ['W','H'])seqField(k).oninput=()=>{seqField('Preset').value='custom';seqCheck()};
 seqField('Swap').onclick=()=>{[seqField('W').value,seqField('H').value]=[seqField('H').value,seqField('W').value];seqField('Preset').value='custom';seqCheck()};
 seqField('Rate').onchange=seqField('Clear').onchange=seqCheck;seqField('Cancel').onclick=()=>seqBox.close();

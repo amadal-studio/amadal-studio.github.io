@@ -5,8 +5,8 @@ $('quality').onchange=e=>{quality=+e.target.value;try{localStorage.setItem('amad
 (async()=>{
  librarySearch();
  await firstProject();
- id=P.clips[0]?.id;refresh();renderBin();$('toolv').className='on';
- document.body.inert=false;
+ id=P.clips[0]?.id;layoutPanels();refresh();setSpace(space,true);renderBin();$('toolv').className='on';
+ document.body.inert=false;loadLibrary();
  await restoreMedia();for(let a of assets.values())findProxy(a);
  // Ask once per start for storage that is not cleared automatically. A refusal changes nothing else.
  navigator.storage?.persist?.().catch(()=>{});

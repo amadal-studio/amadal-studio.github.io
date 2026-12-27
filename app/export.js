@@ -8,22 +8,23 @@ let exportFrames=null,finished=null;
 // List what is on screen and audible at the current time, following nested sequences like paintScene does.
 // Pictures follow each nested sequence's own frame rate. Sound does not: it stays continuous, so out.exact skips that step.
 function gatherMedia(depth,only,out){
+ let cuts=liveCuts();
  for(let r of P.tracks)for(let c of P.clips){
-  if(c.track!==r.id||(only&&only!==r.type)||!active(c))continue;
+  if(c.track!==r.id||(only&&only!==r.type)||!(active(c)||cuts.some(x=>x.a===c||x.b===c)))continue;
   normalize(c);
-  let gain=renderGain*val(c,'volume')/100,u=t-c.start,key=renderPath+c.id,speed=renderRate*val(c,'rate')/100;
+  let gain=renderGain*val(c,'volume')/100*cutGain(c,cuts),u=t-c.start,key=renderPath+c.id,speed=renderRate*val(c,'rate')/100;
   if(c.kind==='bars'||(c.kind==='leader'&&Math.abs(u+c.offset-8)<.055))out.tone+=gain;
   if(c.ref){
    let child=sequenceList.find(s=>s.sid===c.ref);if(!child||depth>=12||renderPath.includes('/'+child.sid+'/'))continue;
    let audioOnly=c.kind==='audio',prev=[P,t,renderPath,renderGain,renderRate];
    try{
-    let local=rateTime(c,u);if(!out.exact)local=childTime(child,local);renderGain=gain;renderRate=speed;renderPath+='/'+child.sid+'/'+c.id+'/';P=child;t=local;
+    let local=sourceAt(c);if(!out.exact)local=childTime(child,local);renderGain=gain;renderRate=speed;renderPath+='/'+child.sid+'/'+c.id+'/';P=child;t=local;
     gatherMedia(depth+1,audioOnly?'A':c.onlyPart?null:'V',out)
    }finally{[P,t,renderPath,renderGain,renderRate]=prev}
   }else if(c.file&&c.kind!=='image'){
-   let at=rateTime(c,u);
+   let at=sourceAt(c);
    if(c.kind==='video')out.video.push({key,file:c.file,at});
-   if(!c.pictureOnly&&assets.get(c.file)?.sound!==false)out.sound.push({key,file:c.file,at,speed,gain})
+   if(!c.pictureOnly&&soundThere(c)&&assets.get(c.file)?.sound!==false)out.sound.push({key,file:c.file,at,speed,gain})
   }
  }
  return out

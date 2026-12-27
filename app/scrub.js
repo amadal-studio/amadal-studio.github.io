@@ -44,7 +44,7 @@ function scrubEnd(){
 }
 const timelineTime=x=>(x-$('inner').getBoundingClientRect().left-NAMES)/px;
 // Handles that sit under the playhead line win over it.
-const GRIPS='[data-kf],[data-edge],[data-side],.key,.cue,button,.name';
+const GRIPS='.cut,[data-kf],[data-edge],[data-side],.key,.cue,button,.name';
 const onHead=e=>tool!=='c'&&tool!=='h'&&Math.abs(e.clientX-$('inner').getBoundingClientRect().left-NAMES-t*px)<=HEAD&&!e.target.closest(GRIPS);
 function headDown(e){
  if(e.button||!onHead(e))return false;

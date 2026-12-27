@@ -29,7 +29,7 @@ async function loadAsset(f){
  }catch(e){URL.revokeObjectURL(url);throw e}
 }
 function listMedia(a){
- let item={key:a.key,name:a.name,kind:a.kind,len:a.len,sound:a.sound},i=P.media.findIndex(m=>m.key===a.key);
+ let old=P.media.find(m=>m.key===a.key),item={...(old?.in!=null?{in:old.in}:{}),...(old?.out!=null?{out:old.out}:{}),key:a.key,name:a.name,kind:a.kind,len:a.len,sound:a.sound},i=P.media.findIndex(m=>m.key===a.key);
  if(i<0)P.media.push(item);else P.media[i]=item
 }
 async function ingest(files,only=false,handles=[]){
@@ -119,8 +119,9 @@ function addMediaRow(key,a,gone){
  let video=a.kind==='video',both=video&&a.sound!==false,big=video&&!gone&&(a.el.videoWidth>1920||a.file.size>150*2**20);
  row.innerHTML='<div class="sourceInfo">'+(a.kind==='image'&&!gone?'<img draggable="false" src="'+a.url+'">':'')+'<span dir="auto">'+esc(a.name)+'</span></div><small>'+fmt(a.len)+' · '+(video?(a.sound===null?'Audio unknown':both?'Video + audio':'Video only'):esc(a.kind))+(gone?(locked.includes(key)?' · needs permission':' · file missing'):a.kept==='session'?' · relink after restart':'')+(a.proxy?' · proxy':'')+'</small>'+
  (gone?'':'<div class="sourceActions"><button data-part="both" title="Insert at playhead">'+(both?'＋ V + A':'＋ Add')+'</button>'+(both?'<button data-part="video" title="Insert picture only">Video</button><button data-part="audio" title="Insert sound only">Audio</button>':'')+(big&&!a.proxy?'<button data-proxy=1 title="Make a small copy for smoother preview. Export uses the original.">Proxy</button>':'')+'</div>');
- row.title=a.name+(gone?' · Use Relink files to find it':' · Drag to timeline');
+ row.title=a.name+(gone?' · Use Relink files to find it':a.kind==='image'?' · Drag to timeline':' · Drag to timeline, or double-click to choose a part');
  row.onclick=e=>{let b=e.target.closest('button');if(b?.dataset.proxy)makeProxy(a,b);else if(b?.dataset.part)insertMedia(key,b.dataset.part)};
+ row.ondblclick=e=>{if(!gone&&!e.target.closest('button'))openSource(key)};
  row.ondragstart=e=>{e.dataTransfer.setData('application/x-amadal-media',key);e.dataTransfer.effectAllowed='copy'};
  $('assets').append(row)
 }
@@ -136,7 +137,7 @@ function trimPlayers(){
 // Open and position the next clips shortly before their cut.
 function preroll(){
  for(let c of P.clips){
-  if(!c.file||c.kind==='image'||c.start<=t||c.start>t+1.2||track(c).mute)continue;
+  if(!c.file||c.kind==='image'||c.start<=t||c.start-(c.cut?cutParts(c.cut)[0]:0)>t+1.2||track(c).mute)continue;
   let now=t,was=playing;t=c.start;playing=false;
   try{media(c);let v=players.get(c.id);if(v)v.waiting=true}finally{t=now;playing=was}
  }
