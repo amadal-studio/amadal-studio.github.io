@@ -52,6 +52,36 @@ function splitKey(a,u,value){
  a.push([u,value,{e:'Bezier',b:[(c1[0]-x)/(1-x),(c1[1]-y)/(1-y),(c2[0]-x)/(1-x),(c2[1]-y)/(1-y)].map(safe)}])
 }
 
+// Handles as slope (units per second) and influence (share of the segment), on the segment after or before key i.
+const sides={
+ out(a,i){let k=a[i],n=a[i+1];if(!n||easeOf(k)==='Hold')return null;let b=curveOf(k),span=n[0]-k[0],rise=n[1]-k[1];return {slope:b[0]>1e-6?rise*b[1]/(span*b[0]):Math.abs(b[1])>1e-6?Infinity*Math.sign(rise*b[1]):0,pull:b[0]}},
+ in(a,i){let k=a[i-1],n=a[i];if(!k||easeOf(k)==='Hold')return null;let b=curveOf(k),span=n[0]-k[0],rise=n[1]-k[1];return {slope:b[2]<1-1e-6?rise*(1-b[3])/(span*(1-b[2])):Math.abs(1-b[3])>1e-6?Infinity*Math.sign(rise*(1-b[3])):0,pull:1-b[2]}}
+};
+function setSide(a,i,side,slope,pull){
+ let k=side==='out'?a[i]:a[i-1],n=side==='out'?a[i+1]:a[i];if(!k||!n)return;
+ let b=[...curveOf(k)],rise=n[1]-k[1],y=Math.abs(rise)>1e-9?clamp(slope*(n[0]-k[0])*pull/rise,-20,20):pull;
+ if(side==='out'){b[0]=pull;b[1]=y}else{b[2]=1-pull;b[3]=1-y}
+ let same=e=>CURVES[e].every((v,j)=>Math.abs(v-b[j])<1e-6),split=k[2]?.split;
+ k[2]=same('Linear')?{e:'Linear'}:same('Smooth')?{e:'Smooth'}:{e:'Bezier',b};if(split)k[2].split=true
+}
+// The two handles of a key move together while they form a straight line, unless they were separated.
+function linked(a,i){
+ let l=sides.in(a,i),r=sides.out(a,i);if(!l||!r||a[i][2]?.split)return false;
+ return l.slope===r.slope||Math.abs(l.slope-r.slope)<1e-3*Math.max(1,Math.abs(l.slope),Math.abs(r.slope))
+}
+const KEY_EASES={easy:'Easy Ease',in:'Ease In',out:'Ease Out',linear:'Linear',hold:'Hold',auto:'Auto Bézier'};
+function easeKey(a,i,kind){
+ let k=a[i],prev=a[i-1],next=a[i+1],before=prev&&easeOf(prev)!=='Hold',chord=(p,q)=>(q[1]-p[1])/(q[0]-p[0]);
+ if(kind==='hold'){k[2]={e:'Hold'};return}
+ if(kind!=='in'&&easeOf(k)==='Hold')k[2]={e:'Linear'};
+ delete k[2]?.split;
+ if(kind==='easy'||kind==='in')before&&setSide(a,i,'in',0,1/3);
+ if(kind==='easy'||kind==='out')setSide(a,i,'out',0,1/3);
+ if(kind==='linear'){if(before)setSide(a,i,'in',chord(prev,k),1/3);if(next)setSide(a,i,'out',chord(k,next),1/3)}
+ // Auto Bézier: pass through the key in the direction of its neighbours, and stay level at a peak.
+ if(kind==='auto'){let s=prev&&next?((k[1]-prev[1])*(next[1]-k[1])<=0?0:chord(prev,next)):0;if(before)setSide(a,i,'in',s,1/3);if(next)setSide(a,i,'out',s,1/3)}
+}
+
 // Effect definitions. A parameter is [label, default, min, max].
 // run() receives the layer state s, the evaluated parameters p, the effect amount m (its fade in/out) and the frame size.
 const progress=['Progress %',100,0,100],fade=['Fade with progress %',100,0,100];
@@ -184,9 +214,10 @@ function pinFades(c){for(let f of c.fx)if(f.len==null&&f.fadeOut>0)f.len=c.len-f
 function freshEffects(c){for(let f of c.fx)f.id=uid();return c}
 
 // Parenting: a child follows its parent's position, scale and rotation from the moment it was linked.
+const ownScale=c=>{let s=val(c,'scale')/100;return [s*(c.uniform?1:val(c,'wide')/100),s*(c.uniform?1:val(c,'high')/100)]};
 function layerMatrix(c,u){
  let s=val(c,'scale',u)/100;
- return new DOMMatrix().translate(val(c,'x',u)*stageW/100,val(c,'y',u)*stageH/100).rotate(val(c,'angle',u)).scale(s*(c.uniform?1:val(c,'wide',u)/100),s)
+ return new DOMMatrix().translate(val(c,'x',u)*stageW/100,val(c,'y',u)*stageH/100).rotate(val(c,'angle',u)).scale(s*(c.uniform?1:val(c,'wide',u)/100),s*(c.uniform?1:val(c,'high',u)/100))
 }
 function worldMatrix(c,at,depth=0){
  let own=layerMatrix(c,at-c.start),up=parentMatrix(c,at,depth);
@@ -223,10 +254,12 @@ function remapLinks(copies,from){
 }
 
 // One handle for every animatable value: "x" on the clip, or "<effect id>.<parameter>".
-const baseLimits={ax:[0,100],ay:[0,100],left:[0,100],top:[0,100],right:[0,100],bottom:[0,100],soft:[0,100],opacity:[0,100],contrast:[0,300],light:[0,300],sat:[0,300],rate:[25,400],wide:[1,2000],blur:[0,80],scale:[1,2000],volume:[0,200],count:[0,100],mx:[-100,200],my:[-100,200],mw:[0,400],mh:[0,400]};
+const baseLimits={ax:[0,100],ay:[0,100],left:[0,100],top:[0,100],right:[0,100],bottom:[0,100],soft:[0,100],opacity:[0,100],contrast:[0,300],light:[0,300],sat:[0,300],rate:[25,400],wide:[1,2000],high:[1,2000],mr:[0,4000],blur:[0,80],scale:[1,2000],volume:[0,200],count:[0,100],mx:[-100,200],my:[-100,200],mw:[0,400],mh:[0,400]};
 function propOf(c,path){
  let dot=path.indexOf('.');
  if(dot<0){
+  let own=Object.hasOwn(KIND[c.kind]||{},path)&&KIND[c.kind][path];
+  if(own)return {c,path,k:path,vals:c,keys:c.keys,zero:0,label:own[0],def:own[1],min:own[2],max:own[3],unit:1,group:'kind'};
   if(!fields.includes(path))return null;
   let [min,max]=baseLimits[path]||[-1e6,1e6];
   return {c,path,k:path,vals:c,keys:c.keys,zero:0,label:controls[path],def:def[path],min,max,unit:units(c,path),group:'base'}
@@ -235,12 +268,12 @@ function propOf(c,path){
  return d?{c,path,k,vals:f.p,keys:f.keys,zero:f.start,label:d[0],def:PRESETS[f.name]?.p[k]??d[1],min:d[2],max:d[3],unit:1,group:f.id,fx:f}:null
 }
 const propValue=(p,u=t-p.c.start)=>keyValue(p.keys[p.k],p.vals[p.k],u-p.zero);
-const allPaths=c=>[...fields,...c.fx.flatMap(f=>Object.keys(FX[f.type]?.params||{}).map(k=>f.id+'.'+k))];
+const allPaths=c=>[...fields,...Object.keys(KIND[c.kind]||{}),...c.fx.flatMap(f=>Object.keys(FX[f.type]?.params||{}).map(k=>f.id+'.'+k))];
 const keyedPaths=c=>allPaths(c).filter(k=>{let p=propOf(c,k);return p.keys[p.k]?.length});
 let newEase='Smooth';
 // value is in stored units. force adds a key even with Auto Key off (stopwatch and diamond buttons).
 function writeProp(p,value,force=false){
- let u=round(clamp(t-p.c.start,0,p.c.len))-p.zero,a=p.keys[p.k],hit=a?.find(k=>Math.abs(k[0]-u)<.015);
+ let u=round(clamp(t-p.c.start,0,p.c.len))-p.zero,a=p.keys[p.k],hit=a?.find(k=>Math.abs(k[0]-u)<near());
  if(hit){hit[1]=value;return}
  if(force||P.auto){
   a=p.keys[p.k]??=[];
@@ -248,7 +281,7 @@ function writeProp(p,value,force=false){
   if(same)splitKey(a,u,value);
   else{
    let first=Math.max(0,p.zero)-p.zero;
-   if(!force&&!a.length&&u>first+.015)a.push([first,p.vals[p.k],{e:newEase}]);
+   if(!force&&!a.length&&u>first+near())a.push([first,p.vals[p.k],{e:newEase}]);
    a.push([u,value,{e:newEase}])
   }
   a.sort((x,y)=>x[0]-y[0])

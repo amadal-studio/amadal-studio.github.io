@@ -73,7 +73,7 @@ test('two effects on one clip, by click and by drag and drop; other clips stay i
  await p.click('#undo');assert.deepEqual(await ev(()=>P.clips.map(c=>c.fx.length)),[2,1],'one undo')
 });
 test('effect timing, parameters and order change the picture',async()=>{
- await clipEl(A).click();let hold=await ev(b=>JSON.stringify(P.clips.find(c=>c.id===b)),B);
+ await clipEl(A).click();await p.click('[data-level=all]');let hold=await ev(b=>JSON.stringify(P.clips.find(c=>c.id===b)),B);
  let blur=p.locator('.fx',{has:p.locator('summary b',{hasText:/^Defocus$/})}),set=async(l,v)=>{await l.fill(String(v));await l.press('Enter')};
  await set(blur.locator('[data-ft=start]'),1);await set(blur.locator('[data-ft=len]'),1.5);
  let f=await ev(()=>{let f=selected().fx[1];return [f.start,f.len]});assert.deepEqual(f,[1,1.5]);
@@ -105,12 +105,12 @@ test('three independent curves, key editing, graph handles, undo and reload',asy
  await lane('Opacity').locator('.kf').nth(1).click();await p.keyboard.press('Delete');assert.deepEqual((await keys()).o,[0,3.5]);
  await p.click('#undo');assert.deepEqual((await keys()).o,[0,2,3.5]);await p.click('#redo');
  // Graph: select a key, drag a handle.
- await p.click('#graphToggle');await p.locator('#graphList button',{hasText:'Position X'}).click();await p.locator('#plot .k').first().click();
+ await p.click('#graphToggle');await p.locator('#graphList [data-path]',{hasText:'Position X'}).click();await p.locator('#plot .k').first().click();
  let before=await look(1.2),grip=p.locator('#plot .grip').first(),[gx,gy]=await centre(grip);await drag([gx,gy],[gx+60,gy-50]);
  let k=await ev(()=>selected().keys.x[0]);assert.equal(k[2].e,'Bezier');assert.notEqual(await look(1.2),before);
  assert.equal(await ev(()=>selected().keys.x[1][2].e),'Smooth','other segments keep their curve');
  await p.screenshot({path:file('graph.png')});
- await p.selectOption('#keyBar [data-kt=ease]','Hold');assert.equal(await ev(()=>val(selected(),'x',1)),await ev(()=>val(selected(),'x',0)));await p.click('#undo');
+ await p.click('#graphBar [data-ease=hold]');assert.equal(await ev(()=>val(selected(),'x',1)),await ev(()=>val(selected(),'x',0)));await p.click('#undo');
  await p.click('#graphToggle');
  // Copy and paste several keys.
  await ev(()=>{keySel.clear();for(let k of selected().keys.x.slice(0,2))keySel.add(k);inspect();timeline()});
@@ -219,8 +219,134 @@ test('relink a file the browser can no longer open',async()=>{
  await ev(()=>dbClear('media'));await open();await p.waitForFunction(()=>$('note').textContent.includes('missing'));assert.equal(await p.locator('.sourceRow.missing').count(),1);
  await ev(()=>{mode=true});await p.setInputFiles('#files',file('card.png'));await p.waitForFunction(()=>!missingKeys().length);assert.equal(await look(1),good)
 });
+const newSequence=async(o)=>{await p.click('#newItem');await p.click('[data-item=sequence]');if(o.name)await p.fill('#sqName',o.name);if(o.preset)await p.selectOption('#sqPreset',o.preset);if(o.w){await p.fill('#sqW',String(o.w));await p.fill('#sqH',String(o.h))}if(o.fps)await p.selectOption('#sqRate',String(o.fps));await p.click('#sqGo')};
+const keysOf=()=>ev(()=>JSON.stringify([P,...P.tabs].map(s=>s.clips.map(c=>[c.keys,c.fx.map(f=>[f.start,f.len,f.keys,f.p])]))));
+// Where the playhead is in every panel, as sequence time.
+const heads=()=>ev(()=>{let c=selected(),r=$('ecRuler').getBoundingClientRect(),h=$('ecRuler').querySelector('b').getBoundingClientRect(),[l,e]=ecRange(c),out={t,frame:t*fps(),clock:readTime($('clock').value),ec:c.start+l+((h.left+h.right)/2-r.left-1)/(r.width-2)*(e-l),ecTime:readTime($('ecTime').value)};
+ if($('tracks').offsetParent)out.line=($('head').getBoundingClientRect().left+.5-$('inner').getBoundingClientRect().left-NAMES)/px;
+ if(graphOpen&&graphBox){let b=graphBox;out.graph=c.start+b.l+(+$('graphNow').getAttribute('x1')-b.L)/(b.W-b.L-b.R)*(b.r-b.l)}return out});
+const agree=async(want,tol)=>{let h=await heads();assert(Math.abs(h.frame-Math.round(h.frame))<1e-6,'on a frame: '+h.frame);near(h.t,want,tol);for(let k of ['clock','ecTime'])near(h[k],h.t,1e-6);let slack=await ev(()=>{let c=selected(),[l,r]=ecRange(c);return [2/px,2*(r-l)/$('ecRuler').clientWidth]});near(h.ec,h.t,slack[1]);if(h.line!==undefined)near(h.line,h.t,slack[0]);if(h.graph!==undefined)near(h.graph,h.t,.02);return h};
+test('playhead: drag anywhere, any zoom, scrolled, effect inside a later clip, other sequences',async()=>{
+ await fresh();await ev(()=>{let c=clip('text',2,2,6,{text:'أمدال',size:200});c.fx=[makeEffect('Curtain',6,1.5)];c.fx[0].start=1.2;P.clips=[c,clip('art',3,0,20,{})];id=c.id;openTracks.add(c.track);refresh()});await saved();
+ let keys=await keysOf(),undos=await ev(()=>undo.length),was=await ev(()=>JSON.stringify(P));
+ await ev(()=>{document.querySelector('#inspector .prop').probe=1});
+ let ruler=async()=>p.locator('#ecRuler').boundingBox(),range=()=>ev(()=>ecRange(selected()));
+ for(let zoom of [null,'in','in']){
+  if(zoom)await p.click('[data-ec='+zoom+']');
+  if(zoom)await ev(()=>{let c=selected(),[a,b]=ecRange(c);setEcRange(c,a+.4,b+.4)});
+  let b=await ruler(),[l,r]=await range(),at=f=>2+l+(r-l)*(f*b.width-1)/(b.width-2);
+  for(let [from,to] of [[.12,.63],[.8,.31]]){
+   await p.mouse.move(b.x+b.width*from,b.y+12);await p.mouse.down();await agree(at(from),.05);
+   for(let i=1;i<=6;i++)await p.mouse.move(b.x+b.width*(from+(to-from)*i/6),b.y+12+i*14);
+   await p.waitForTimeout(40);await agree(at(to),.05);await p.mouse.up()
+  }
+  // Past the panel's edge the drag goes on and stops at the end of what is shown.
+  await p.mouse.move(b.x+b.width*.5,b.y+12);await p.mouse.down();await p.mouse.move(b.x-300,b.y+80,{steps:4});await p.waitForTimeout(40);assert((await heads()).t<=2+l+.05);await p.mouse.up();
+  await p.mouse.move(b.x+20,b.y+60);let rest=await ev(()=>t);await p.waitForTimeout(40);assert.equal(await ev(()=>t),rest,'released')
+ }
+ await p.click('[data-ec=fit]');assert.equal(await ev(()=>document.querySelector('#inspector .prop').probe),1,'the panel was never rebuilt');
+ // Empty part of a property lane, then a key: one seeks, the other selects.
+ let lane=p.locator('.lane[data-lane$=".progress"]');await lane.scrollIntoViewIfNeeded();let lb=await lane.boundingBox();await p.mouse.click(lb.x+lb.width*.8,lb.y+8);near(await ev(()=>t),2+6*.8,.05);assert.equal(await ev(()=>keySel.size),0);
+ await lane.locator('.kf').first().click();assert.equal(await ev(()=>keySel.size),1);near(await ev(()=>t),3.2,1e-6);
+ await ev(()=>{keySel.clear();inspect();timeline()});
+ // Main timeline: the line over a clip, the ruler, at three zooms and scrolled.
+ await ev(()=>{openTracks.clear();timeline()});
+ for(let [zoom,scroll] of [[30,0],[62,300],[85,2600]]){
+  await ev(([z,s])=>{$('zoom').value=z;timeline();$('tracks').scrollLeft=s;timeline()},[zoom,scroll]);
+  let box=await ev(()=>{let i=$('inner').getBoundingClientRect(),q=$('tracks').getBoundingClientRect();return {x0:i.left+NAMES,l:q.left+NAMES,r:q.right,y:q.top,px}}),T=x=>(x-box.x0)/box.px;
+  let x=box.l+90;await p.mouse.click(x,box.y+12);await agree(T(x),.05);
+  let hx=await ev(()=>$('head').getBoundingClientRect().left),y=(await p.locator('.clip.art').boundingBox()).y+14;
+  await p.mouse.move(hx+2,y);await p.mouse.down();for(let i=1;i<=6;i++)await p.mouse.move(hx+2+i*30,y+i*3);await p.waitForTimeout(40);await agree(T(hx+182),.05);await p.mouse.up();
+  assert.equal(await ev(()=>id),await ev(()=>P.clips[0].id),'dragging the line does not select or move clips')
+ }
+ await p.click('[data-curve$=".progress"]');await agree(await ev(()=>t),1e-6);
+ let g=await p.locator('#plot').boundingBox(),want=await ev(x=>{let b=graphBox;return 2+b.l+(x-b.L)/(b.W-b.L-b.R)*(b.r-b.l)},300);
+ await p.mouse.move(g.x+200,g.y+8);await p.mouse.down();await p.mouse.move(g.x+300,g.y+60,{steps:5});await p.waitForTimeout(40);await agree(want,.05);await p.mouse.up();await p.click('#graphBack');
+ await p.fill('#clock','0:03:10');await p.press('#clock','Enter');near(await ev(()=>t),3+10/30,1e-6);await p.fill('#ecTime','+5');await p.press('#ecTime','Enter');near(await ev(()=>t),3.5,1e-6);
+ assert.equal(await keysOf(),keys);assert.equal(await ev(()=>undo.length),undos);assert.equal(await ev(()=>JSON.stringify(P)),was,'scrubbing changes nothing in the project');
+ // A nested child at another rate keeps its own frames under the same drag.
+ await newSequence({name:'Fast',fps:50});await ev(()=>{let c=clip('shape',0,1,3,{});P.clips=[c];id=c.id;refresh()});let b=await ruler();await drag([b.x+30,b.y+10],[b.x+b.width*.41,b.y+10]);let h=await heads();assert(Math.abs(h.t*50-Math.round(h.t*50))<1e-6);
+ await p.selectOption('#seqs','1');assert.equal(await ev(()=>P.fps),30)
+});
+test('graph: open from a timeline key, shape value and speed, link, ease, compare; Basic and Advanced',async()=>{
+ await fresh();await p.evaluate(()=>{let c=clip('text',2,1,5,{text:'مرحبا بكم',size:180});P.clips=[c];id=c.id;refresh()});
+ await p.click('#tabfxBin');await p.click('[data-fx=Curtain]');await saved();
+ await p.click('[data-panel=reset]');let basic=await p.locator('#inspector .prop:visible').count();assert(basic<=8,basic+' rows in Basic');assert(!await p.locator('[data-ft]').count());assert(await p.locator('[data-quick=time]').isVisible()&&await p.locator('.fx [data-curve]').isVisible());
+ await p.locator('.fx [data-more]').click();assert(await p.locator('[data-ft=fadeIn]').isVisible());await saved();await open();assert(await p.locator('[data-ft=fadeIn]').isVisible(),'the panel remembers');
+ await p.click('[data-panel=reset]');await ev(()=>{id=P.clips[0].id;openTracks.add(P.clips[0].track);refresh()});
+ let before=await look(1.2),key=p.locator('#inner .kf').first();await key.dblclick();
+ assert(await ev(()=>graphOpen&&graphPath.endsWith('.progress')&&keySel.size===1&&keySel.has(P.clips[0].fx[0].keys.progress[0])),'the same key');assert.equal(await p.locator('#plot .k.on').count(),1);
+ let grip=p.locator('#plot [data-grip=out]'),[x,y]=await centre(grip),n=await ev(()=>undo.length);await drag([x,y],[x+20,y-70]);assert.equal(await ev(()=>undo.length),n+1,'one step per drag');
+ let shaped=await look(1.2);assert.notEqual(shaped,before);await p.click('#undo');assert.equal(await look(1.2),before);await p.click('#redo');assert.equal(await look(1.2),shaped);
+ // The curve that is drawn is the curve that is rendered.
+ let off=await ev(()=>{let c=P.clips[0],p=propOf(c,graphPath),m=0;for(let [z,v] of curvePoints(p,0,2).flat())m=Math.max(m,Math.abs(v-keyValue(p.keys.progress,0,z-p.zero)));return m});assert(off<1e-6,'curve error '+off);
+ // Position, linked X and Y keys, independent scale.
+ await ev(()=>{let c=P.clips[0];c.keys={x:[[0,20,{e:'Linear'}],[2,70,{e:'Linear'}],[4,50,{e:'Linear'}]],y:[[0,30,{e:'Linear'}],[4,60,{e:'Linear'}]]};c.uniform=false;c.keys.wide=[[0,50,{e:'Linear'}],[3,150,{e:'Linear'}]];c.keys.high=[[0,120,{e:'Linear'}],[3,80,{e:'Linear'}]];keySel.clear();refresh()});
+ await p.locator('#graphList [data-path=x]').click();await p.locator('#graphList [data-with=y]').click();assert.equal(await p.locator('#plot .other').count(),1);
+ let keep=await ev(()=>JSON.stringify([P.clips[0].keys.y,P.clips[0].keys.wide,P.clips[0].keys.high,P.clips[0].fx]));
+ await p.locator('#plot .k').nth(1).click();await p.click('#graphBar [data-ease=auto]');
+ let side=()=>ev(()=>{let a=P.clips[0].keys.x;return [sides.in(a,1),sides.out(a,1),linked(a,1)]});assert((await side())[2]);
+ await p.click('#graphBar [data-ease=easy]');let s=await side();near(s[0].slope,0,1e-9);near(s[1].slope,0,1e-9);near(s[0].pull,1/3,1e-9);
+ [x,y]=await centre(p.locator('#plot [data-grip=out]'));await drag([x,y],[x+10,y-30]);s=await side();assert(s[0].slope>1&&Math.abs(s[0].slope-s[1].slope)<1e-6,'linked handles turn together');
+ await p.click('#graphBar [data-link]');[x,y]=await centre(p.locator('#plot [data-grip=out]'));await drag([x,y],[x,y+40]);let s2=await side();near(s2[0].slope,s[0].slope,1e-9);assert(s2[1].slope<s[1].slope,'separate handles');
+ // Speed view: raise the speed at the first key.
+ await p.click('[data-view=speed]');await p.locator('#plot rect.k').first().click();let speed=()=>ev(()=>sides.out(P.clips[0].keys.x,0).slope),v=await speed();[x,y]=await centre(p.locator('#plot rect.k').first());let moved=await look(1.5);await drag([x,y],[x,y-25]);assert(await speed()>v+1);assert.notEqual(await look(1.5),moved);
+ let peak=await ev(()=>{let p=propOf(P.clips[0],'x'),m=0;for(let q of curvePoints(p,0,3.9))for(let i=1;i<q.length-1;i++){let h=1e-5,d=(keyValue(p.keys.x,0,q[i][0]+h)-keyValue(p.keys.x,0,q[i][0]-h))/(2*h)*p.unit;m=Math.max(m,Math.abs(d-q[i][2])/(1+Math.abs(d)))}return m});assert(peak<.02,'speed curve is the derivative: '+peak);
+ await p.click('[data-view=value]');assert.equal(await ev(()=>JSON.stringify([P.clips[0].keys.y,P.clips[0].keys.wide,P.clips[0].keys.high,P.clips[0].fx])),keep,'other properties untouched');
+ // Box selection and exact values.
+ let g=await p.locator('#plot').boundingBox();await drag([g.x+48,g.y+g.height-4],[g.x+g.width-16,g.y+25]);assert.equal(await ev(()=>keySel.size),3);
+ await p.locator('#plot rect.k').nth(1).click();await p.fill('#graphBar [data-kt=frame]','75');await p.press('#graphBar [data-kt=frame]','Enter');near(await ev(()=>P.clips[0].keys.x[1][0]),2.5,1e-6);
+ await p.screenshot({path:file('graph-x.png')});await p.click('#graphBack');assert(await p.locator('#tracks').isVisible());
+ let want=await ev(()=>JSON.stringify(P.clips));await saved();await open();assert.equal(await ev(()=>JSON.stringify(P.clips)),want)
+});
+test('sequences keep their own size and frame rate through editing, nesting and export',async()=>{
+ await fresh();await p.setInputFiles('#files',file('flash.mp4'));await p.waitForFunction(()=>P.media.length===1);
+ await newSequence({name:'Wide 25',preset:'hd',fps:25});await ev(()=>{insertMedia(P.media[0].key,'both',0);P.clips.forEach(c=>c.len=2);refresh()});
+ let step=await ev(()=>{seek(0);$('next').click();return t});near(step,1/25,1e-9);assert.equal(await p.inputValue('#clock'),'0:00:01');
+ await newSequence({name:'Tall 60',preset:'vertical',fps:60});assert.deepEqual(await ev(()=>[P.w,P.h,P.fps,cv.width,cv.height]),[1080,1920,60,1080,1920]);
+ await ev(()=>{let c=clip('shape',0,.5,1.5,{width:300,height:300});c.keys.x=[[0,20,{e:'Linear'}],[1.5,80,{e:'Linear'}]];P.clips=[c];id=c.id;refresh()});near(await ev(()=>{seek(0);$('next').click();return t}),1/60,1e-9);
+ // Trim by the mouse lands on 1/60 s.
+ let e=await p.locator('.clip.shape [data-edge=right]').boundingBox();await drag([e.x+3,e.y+9],[e.x+40,e.y+9]);let len=await ev(()=>P.clips[0].len*60);near(len,Math.round(len),1e-6);assert(len>90);await p.click('#undo');
+ // Nest the 25 fps wide sequence inside the tall one: fitted, with its own frames.
+ await ev(()=>{let s=P.tabs.find(s=>s.sequence==='Wide 25'),r=P.tracks[1],c=clip('nest',1,0,2,{ref:s.sid,label:s.sequence}),a=clip('audio',0,0,2,{ref:s.sid,label:s.sequence,track:P.tracks.find(r=>r.type==='A').id});P.clips.push(c,a);refresh()});
+ let nest=await ev(()=>{let h=hits.find(h=>h.c.kind==='nest');return [h.w,h.h]});near(nest[0],1080,.5);near(nest[1],607.5,.5);assert.deepEqual(await ev(()=>{let s=P.tabs.find(s=>s.sequence==='Wide 25');return [s.w,s.h,s.fps]}),[1920,1080,25]);await saved();
+ let r=await exportFile('tall.mp4');assert.deepEqual([r.video.width,r.video.height,r.video.r_frame_rate,+r.video.nb_read_frames],[1080,1920,'60/1',120]);near(+r.audio.duration,2,.05);
+ let index=await ev(()=>P.tabs.findIndex(s=>s.sequence==='Wide 25')+1);await p.selectOption('#seqs',String(index));assert.deepEqual(await ev(()=>[P.w,P.fps]),[1920,25]);
+ r=await exportFile('wide25.mp4');assert.deepEqual([r.video.width,r.video.height,r.video.r_frame_rate,+r.video.nb_read_frames],[1920,1080,'25/1',50]);
+ for(let [name,rate] of [['tall.mp4',60],['wide25.mp4',25]]){
+  let pcm=execFileSync('ffmpeg',['-v','error','-i',file(name),'-map','0:a','-ac','1','-ar','48000','-f','f32le','-'],{maxBuffer:1e9}),a=new Float32Array(pcm.buffer.slice(pcm.byteOffset,pcm.byteOffset+pcm.length)),beep=a.findIndex((v,i)=>i>24000&&Math.abs(v)>.2)/48000;
+  let luma=execFileSync('ffmpeg',['-v','error','-i',file(name),'-vf',(rate===60?'crop=200:100:20:910':'crop=200:200:0:0')+',scale=1:1','-pix_fmt','gray','-f','rawvideo','-']),flash=luma.findIndex((v,i)=>i>rate/2&&v>235)/rate;console.log('   '+name+': sound minus picture '+((beep-flash)*1000).toFixed(1)+' ms');near(beep,flash,1/rate+.004)
+ }
+ await newSequence({name:'Custom',w:1234,h:700,fps:24});await ev(()=>{P.clips=[clip('art',0,0,.5,{})];refresh()});await saved();r=await exportFile('custom.mp4');assert.deepEqual([r.video.width,r.video.height,r.video.r_frame_rate,+r.video.nb_read_frames],[1234,700,'24/1',12]);
+ // Settings later: times stay, other sequences are untouched, invalid sizes are refused.
+ await ev(()=>{P.clips[0].len=1/3;P.clips[0].start=.1;refresh()});let others=await ev(()=>JSON.stringify(P.tabs));await p.click('#seqSet');await p.fill('#sqW','777');assert(await p.locator('#sqGo').isDisabled());await p.fill('#sqW','1280');await p.selectOption('#sqRate','50');assert((await p.textContent('#sqNote')).includes('exact times'));await p.click('#sqGo');
+ assert.deepEqual(await ev(()=>[P.w,P.h,P.fps,P.clips[0].start,P.clips[0].len]),[1280,700,50,.1,1/3]);assert.equal(await ev(()=>JSON.stringify(P.tabs)),others);
+ await saved();await open();assert.deepEqual(await ev(()=>[P.w,P.h,P.fps]),[1280,700,50])
+});
+test('shapes: draw, constrain, round, stroke, pen path, animate, lock',async()=>{
+ await fresh();let at=async(x,y)=>{let b=await p.locator('#board canvas').boundingBox();return [b.x+b.width*x,b.y+b.height*y]},pick=async k=>{await p.click('#shapeMore');await p.click('[data-shape='+k+']')},last=()=>ev(()=>selected());
+ await pick('ellipse');await p.keyboard.down('Shift');await drag(await at(.1,.1),await at(.25,.2));await p.keyboard.up('Shift');let c=await last();assert.equal(c.shape,'ellipse');near(c.width,c.height,1);assert.equal(await ev(()=>tool),'v');
+ await pick('polygon');await drag(await at(.35,.1),await at(.5,.4));await p.locator('#inspector [data-path=sides]').fill('8');await p.locator('#inspector [data-path=sides]').press('Enter');assert.equal(await ev(()=>selected().sides),8);
+ for(let k of ['triangle','star','line','arrow','bubble']){await pick(k);await drag(await at(.55,.1),await at(.7,.35));assert.equal((await last()).shape,k)}
+ await pick('round');await drag(await at(.2,.5),await at(.5,.85));c=await last();assert.equal(c.shape,'rect');assert(c.rad>0);let rad=c.rad;
+ // Resize from the corner: the radius and the opposite corner stay.
+ let corner=async(sx,sy)=>ev(([sx,sy])=>{let h=hits.find(h=>h.c.id===id),q=h.m.transformPoint(new DOMPoint(h.w/2*sx,h.h/2*sy)),b=cv.getBoundingClientRect();return [b.left+q.x*b.width/stageW,b.top+q.y*b.height/stageH]},[sx,sy]);
+ let fixed=await corner(-1,-1),grab=await corner(1,1);await drag(grab,[grab[0]+50,grab[1]-30]);let now=await corner(-1,-1);near(now[0],fixed[0],.6);near(now[1],fixed[1],.6);assert.equal((await last()).rad,rad);
+ let knob=await ev(()=>{let h=hits.find(h=>h.c.id===id),q=shapeHandles(h).find(q=>q[0]==='radius'),s=h.m.transformPoint(new DOMPoint(q[1],q[2])),b=cv.getBoundingClientRect();return [b.left+s.x*b.width/stageW,b.top+s.y*b.height/stageH]});await drag(knob,[knob[0]-25,knob[1]+25]);assert((await last()).rad>rad,'radius handle');
+ // Animate the radius, change fill and stroke on their own.
+ await ev(()=>{let c=selected();c.start=0;c.len=4;c.rad=0;c.fx=[];c.keys={rad:[[0,0,{e:'Linear'}],[2,120,{e:'Linear'}]]};refresh()});assert.notEqual(await look(0),await look(2));near(await ev(()=>val(selected(),'rad',1)),60,1e-6);
+ let one=await look(1);await p.locator('#inspector input[data-k=color]').first().fill('#ff3300');await p.locator('#inspector input[data-k=color]').first().dispatchEvent('change');let two=await look(1);assert.notEqual(two,one);await p.locator('#inspector input[data-path=lw]').fill('12');await p.locator('#inspector input[data-path=lw]').press('Enter');assert.notEqual(await look(1),two);assert.equal((await last()).color,'#ff3300');
+ let over=await ev(()=>{selected().keys={};selected().rad=9999;draw();return true});assert(over);
+ // Pen: two corners, one curve, closed on the first point.
+ await p.keyboard.press('p');let pts=[await at(.6,.5),await at(.8,.5),await at(.8,.8)];await p.mouse.click(...pts[0]);await drag(pts[1],[pts[1][0]+30,pts[1][1]+30]);await p.mouse.click(...pts[2]);await p.mouse.click(...pts[0]);c=await last();assert.equal(c.shape,'path');assert(c.paths[0].closed&&c.paths[0].pts.length===3&&c.paths[0].pts[1][4]!==0);
+ let pic=await look(await ev(()=>t));await p.click('[data-path-edit]');await drag(pts[2],[pts[2][0]-40,pts[2][1]]);await p.keyboard.press('v');assert.notEqual(await look(await ev(()=>t)),pic,'points stay editable');
+ // Imported outlines keep their curves; nothing else in the file is used.
+ let svg=await ev(()=>parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><script>window.bad=1</script><g transform="translate(10 0)"><path d="M0 0C10 0 20 10 20 20A10 10 0 0 1 0 20z"/></g><circle cx="5" cy="5" r="3"/></svg>').map(p=>[p.closed,p.pts.length,p.pts[0][0]]));assert.deepEqual(svg.map(q=>q[0]),[true,true]);near(svg[0][2],10,1e-6);assert(!await ev(()=>window.bad));
+ await ev(()=>{track(selected()).lock=true;refresh()});let hold=await ev(()=>JSON.stringify(P.clips)),n=await ev(()=>P.clips.length);await p.keyboard.press('v');await drag(pts[1],[pts[1][0]-50,pts[1][1]]);assert.equal(await ev(()=>P.clips.length),n);assert.equal(await ev(()=>JSON.stringify(P.clips.filter(c=>track(c).lock))),JSON.stringify(JSON.parse(hold).filter((c,i)=>JSON.parse(hold)[i].shape==='path'&&JSON.parse(hold)[i].id===c.id)),'locked layer');
+ let want=await ev(()=>JSON.stringify(P.clips));await saved();await open();assert.equal(await ev(()=>JSON.stringify(P.clips)),want)
+});
 (async()=>{
  await launch();let bad=0;
- for(let [name,run] of tests){if(only&&!only.test(name))continue;let s=Date.now();try{await run();if(errors.length)throw Error('Page error: '+errors.splice(0).join('\n'));console.log('ok   '+name+' ('+((Date.now()-s)/1000).toFixed(1)+' s)')}catch(e){bad++;errors.length=0;console.log('FAIL '+name+'\n     '+String(e.stack).split('\n').slice(0,9).join('\n     '));await p.screenshot({path:file('fail-'+bad+'.png')}).catch(()=>{});await ev(()=>{if($('modal').open)$('modal').close();$('projectsPanel').close()}).catch(()=>{})}}
+ for(let [name,run] of tests){if(only&&!only.test(name))continue;let s=Date.now();try{await run();if(errors.length)throw Error('Page error: '+errors.splice(0).join('\n'));console.log('ok   '+name+' ('+((Date.now()-s)/1000).toFixed(1)+' s)')}catch(e){bad++;errors.length=0;console.log('FAIL '+name+'\n     '+String(e.stack).split('\n').slice(0,9).join('\n     '));await p.screenshot({path:file('fail-'+bad+'.png')}).catch(()=>{});await ev(()=>{if($('modal').open)$('modal').close();$('projectsPanel').close();$('seqDialog').close()}).catch(()=>{})}}
  await ctx.close();server.close();fs.rmSync(profile,{recursive:true,force:true});console.log(bad?bad+' failed':'All passed','•',out);process.exit(bad?1:0)
 })();

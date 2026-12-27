@@ -52,7 +52,7 @@ async function ingest(files,only=false,handles=[]){
  if(failed.length)say('Unsupported: '+failed.join(', '))
 }
 function repoint(old,a){
- for(let page of [P,...P.tabs])for(let c of page.clips)if(c.file===old){c.file=a.key;if(a.kind!=='image'){c.limit=a.len;c.offset=Math.min(c.offset,Math.max(0,a.len-1/30))}}
+ for(let page of [P,...P.tabs])for(let c of page.clips)if(c.file===old){c.file=a.key;if(a.kind!=='image'){c.limit=a.len;c.offset=Math.min(c.offset,Math.max(0,a.len-tick()))}}
  P.media=P.media.filter(m=>m.key!==old)
 }
 // Remember how to find this file again. A file handle costs nothing; without one, small files are copied to this device.
