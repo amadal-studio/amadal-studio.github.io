@@ -54,19 +54,19 @@ main{grid-template-columns:clamp(270px,21vw,340px) minmax(215px,1fr) clamp(336px
 #selCount{color:#8ce1f9}#selCount:empty{display:none}
 #tracks{touch-action:none}
 @media(max-width:1060px){main{grid-template-columns:208px minmax(184px,1fr) 325px}#binTabs button{font-size:11px;flex:1 1 auto}#binTabs button:last-child{max-width:78px}#library{padding:0 6px}#templates{grid-template-columns:1fr}#zoom{width:64px}#items{top:174px}}
-</style>
+.ioBand{position:absolute;bottom:0;height:5px;background:#5bcbd9aa;border-inline:2px solid #a2f6ff;pointer-events:none}.ruler .cue{position:absolute;bottom:1px;background:#ffc768;clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%);width:11px;height:13px;padding:0;border-radius:1px;z-index:2}#marksPanel{background:#191f29;color:white;border:1px solid #39485b;border-radius:10px;padding:14px;width:min(400px,95vw);max-height:55vh;box-shadow:0 10px 40px #0009}#markerRows .row{margin-top:6px}#markerRows input{flex:1;min-width:0}#markerRows button:first-child{font-family:monospace;color:#ffc768}#viewer footer{flex-wrap:wrap;gap:4px}#viewer footer button{padding:5px 7px}.name{gap:3px;padding:0 5px}</style>
 <header><svg width="32" height="32" viewBox="0 0 40 40"><path fill="#75d9ef" d="M1 35 18 4h6L9 35zm23-19 4-7 12 26h-8z"/><path fill="#f3c76a" d="m20 22 5 6-5 6-5-6z"/></svg><strong>Amadal <span>Studio</span></strong><div class=grow></div><input id=project aria-label="Project name"><button id=fresh>New</button><button id=open>Open</button><button id=save>Save</button><button id=demo>Demo</button><div class=grow id=note></div><select id=ratio><option value="land">16:9</option><option value="port">9:16</option><option value="sq">1:1</option></select><button class=blue id=export>Export ↗</button></header>
 <main><aside id="library"><nav id="binTabs" role="tablist"><button role="tab" id="tabprojectBin" aria-selected="true" data-bin="projectBin">Project</button><button role="tab" id="tabfxBin" data-bin="fxBin">Effects</button><button role="tab" id="tabgraphicBin" data-bin="graphicBin">Graphics Templates</button></nav>
 <div id="fxBin" hidden><input id="fxSearch" type="search" placeholder="Search effects…" aria-label="Search effects"><p>Click to apply to selected clips</p><div id="fxResults"></div></div><div id="graphicBin" hidden><p>Click to add editable layers at the playhead</p><div id="templates"></div></div>
 <div id="projectBin"><div id="binName"></div><button id="newItem">＋ New Item ▾</button><div hidden id="items"></div><input type="file" id="shortcutFile" hidden accept=".amadal,.json"><h4>MEDIA & GRAPHICS</h4><button id=drop>＋ Import media<br><small>or drop files here</small></button><h4>CREATE</h4><div class=cards><button data-add=text><b>Aa</b>Text</button><button data-add=counter><b>123</b>Counter</button><button data-add=shape><b>▰</b>Shape</button><button data-add=art><b>◒</b>Landscape</button></div><h4>PROJECT MEDIA</h4><div id=assets></div><button id=relink>Relink files</button><input type=file multiple hidden id=files accept="video/*,audio/*,image/*"><input type=file hidden id=fileopen accept=".amadal,.json"></div></aside>
-<div id=viewer><div class=row><small class=grow id=info></small><small id=status></small></div><div id=board><canvas width=1920 height=1080></canvas></div><input id=scrub type=range min=0 step=.001 value=0><footer><button id=home>⏮</button><button id=prev>‹</button><button id=play class=blue>▶</button><button id=next>›</button><span id=clock></span><small id=total></small></footer></div>
+<div id=viewer><div class=row><small class=grow id=info></small><small id=status></small></div><div id=board><canvas width=1920 height=1080></canvas></div><input id=scrub type=range min=0 step=.001 value=0><footer><button id=setIn>I</button><button id=setOut>O</button><button id=clearIO title="Clear In and Out">×</button><button id=repeatIO>↻ Loop</button><button id=home>⏮</button><button id=prev>‹</button><button id=play class=blue>▶</button><button id=next>›</button><span id=clock></span><small id=total></small><button id=markAdd title="Add marker (M)">＋ M</button><button id=markList popovertarget=marksPanel>Markers</button></footer></div>
 <aside id=inspector></aside>
-<div id=bottom><nav id=rail></nav><div class="tools row"><select id=seqs title="Active sequence"></select><button id=undo title="Undo">↶</button><button id=redo title="Redo">↷</button><button id="allClips" title="Select unlocked clips (Ctrl+A)">Select all</button><small id="selCount"></small><button id=split>Split</button><button id=dup>Duplicate</button><button id=del>Delete</button><button id=ripple>Ripple</button><button id=layer>＋ Track</button><label><input id=snap type=checkbox checked>Snap</label><div class=grow></div><small>−</small><input id=zoom type=range min=0 max=100 value=38><small>＋</small></div><div id=tracks><div id=inner></div></div></div></main>
-<dialog id=modal><h3>Export video</h3><p id=message></p><progress id=progress value=0 max=1></progress><p class=row><button id=cancel>Cancel</button><button class=blue id=start>Render & save</button></p></dialog>
+<div id=bottom><nav id=rail></nav><div class="tools row"><select id=seqs title="Active sequence"></select><button id=undo title="Undo">↶</button><button id=redo title="Redo">↷</button><button id="allClips" title="Select unlocked clips (Ctrl+A)">Select all</button><small id="selCount"></small><button id=split>Split</button><button id=dup>Duplicate</button><button id=del>Delete</button><button id=ripple>Ripple</button><button id=layer>＋ Track</button><label><input id=snap type=checkbox checked>Snap</label><div class=grow></div><button id=fitSeq title="Fit sequence (backslash)">Fit</button><small>−</small><input id=zoom type=range min=-100 max=100 value=38><small>＋</small></div><div id=tracks><div id=inner></div></div></div></main>
+<div popover id=marksPanel><div class=row><b class=grow>Sequence markers</b><button popovertarget=marksPanel>Close</button></div><div id=markerRows></div></div><dialog id=modal><h3>Export video</h3><p id=message></p><progress id=progress value=0 max=1></progress><p class=row><button id=cancel>Cancel</button><button class=blue id=start>Render & save</button></p></dialog>
 <script>'use strict';
 const $=s=>document.getElementById(s), cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),say=s=>{$('note').textContent=s;$('note').title=s},fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),round=t=>Math.round(t*30)/30,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b)),esc=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';'),uid=()=>crypto.randomUUID(),assets=new Map(),players=new Map(),fields=['x','y','scale','angle','opacity','volume'],cacheKey='amadal-studio-v1';
 let P,t=0,id,playing=false,rendering=false,stopRender=false,origin,raf,drag,undo=[],redo=[],hits=[],ac,mix,mode,px=60,cut,dirty=false;
-const selected=()=>P.clips.find(c=>c.id===id),end=()=>Math.max(0,...P.clips.map(c=>c.start+c.len)),track=c=>P.tracks.find(a=>a.id===c.track),active=c=>t>=c.start&&t<c.start+c.len&&!track(c).mute;
+const selected=()=>P.clips.find(c=>c.id===id),end=()=>Math.max(0,...P.clips.map(c=>c.start+c.len)),track=c=>P.tracks.find(a=>a.id===c.track),active=c=>t>=c.start&&t<c.start+c.len&&!track(c).mute&&(!P.tracks.some(r=>r.solo)||track(c).solo);
 function project(){return {version:1,name:'Untitled',ratio:'land',tracks:Array.from({length:5},(_,i)=>({id:uid(),name:'T'+(5-i)})),clips:[]}}
 function clip(kind,n,start,len,opts={}){return {id:uid(),kind,track:P.tracks[n].id,start,len,offset:0,x:50,y:50,scale:100,angle:0,opacity:100,volume:100,color:'#ffffff',text:'عنوان جديد',value:30000,size:96,motion:'None',ease:'Smooth',keys:{},...opts}}
 function example(){P=project();P.name='193 days • Atlas';P.clips=[clip('art',3,0,12,{motion:'Push'}),clip('text',2,0,5,{text:'193 يوم ديال السفر',size:116,y:48,motion:'Rise'}),clip('text',2,5,7,{text:'ميزانية البداية',size:63,y:39,motion:'Rise',color:'#ffe6b9'}),clip('counter',1,5,7,{text:'MAD',size:125,y:53,motion:'Fade'})];id=P.clips[1].id}
@@ -196,8 +196,8 @@ let current=selected();if(current){if($('effectRows'))$('effectRows').style.setP
 }
 function pause(){previewEnd=0;playing=false;toneLevel();cancelAnimationFrame(raf);players.forEach(v=>v.pause());$('play').textContent='▶'}
 function seek(x){pause();t=clamp(round(x),0,end());draw()}
-function frame(){t=(performance.now()-origin)/1000;if(previewEnd&&t>=previewEnd){t=previewEnd-1/30;pause();draw();return}if(t>=end()){pause();t=end();if(!rendering)draw();return}draw();if(rendering)$('progress').value=t/end();else if(t*px>$('tracks').scrollLeft+$('tracks').clientWidth-115)$('tracks').scrollLeft=t*px-80;raf=requestAnimationFrame(frame)}
-function play(){if(playing)return pause();audio();if(t>=end())t=0;playing=true;$('play').textContent='Ⅱ';origin=performance.now()-t*1000;frame()}
+function frame(){t=(performance.now()-origin)/1000;if(loopPlayback()){let [a,b]=rangeBounds();if(b>a&&t>=b){t=a;origin=performance.now()-a*1000;$('tracks').scrollLeft=Math.max(0,px*a-80)}}if(previewEnd&&t>=previewEnd){t=previewEnd-1/30;pause();draw();return}if(t>=end()){pause();t=end();if(!rendering)draw();return}draw();if(rendering)$('progress').value=t/end();else if(t*px>$('tracks').scrollLeft+$('tracks').clientWidth-115)$('tracks').scrollLeft=t*px-80;raf=requestAnimationFrame(frame)}
+function play(){if(playing)return pause();audio();if(t>=end())t=0;if(loopPlayback()){let [a,b]=rangeBounds();if(b>a&&(t<a||t>=b))t=a}playing=true;$('play').textContent='Ⅱ';origin=performance.now()-t*1000;frame()}
 function inspect(){
 let c=selected(),b=$('inspector');b.onclick=null;b.onchange=null;let groups=b.querySelectorAll?[...b.querySelectorAll('details')].filter(el=>el.open).map(el=>el.querySelector('summary').textContent):[],same=b.dataset.clip===c?.id;b.dataset.clip=c?.id;if(!c||track(c).lock){b.dataset.clip='';b.innerHTML='<h3>Effect Controls</h3><small>Select a clip to edit it.</small>';return}
 let input=(k,label,type='number',attrs='')=>'<label>'+label+'<input id="prop'+k+'" data-k="'+k+'" type="'+type+'" '+attrs+' value="'+esc(c[k])+'" dir="auto"></label>',select=(k,list)=>'<select data-k="'+k+'">'+list.map(v=>'<option '+(c[k]===v?'selected':'')+'>'+v+'</option>').join('')+'</select>';
@@ -322,21 +322,91 @@ $('fxResults').onclick=e=>{let b=e.target.closest('button');if(b)applyFx(+b.data
 $('templates').innerHTML=graphics.map(([name,title,sub],n)=>'<button data-graphic="'+n+'"><b>'+title+'</b>'+name+'<small>'+sub+'</small></button>').join('');
 $('templates').onclick=e=>{let b=e.target.closest('button');if(b)addGraphic(+b.dataset.graphic)};
 
+let copiedClips=[];
+function clipboardEdit(action){
+ pause();
+ if(action!=='v'){
+  let rows=group();if(!rows.length)return;
+  copiedClips=structuredClone(rows);
+  if(action==='x')batch('del',rows);
+  say(rows.length+(action==='x'?' cut':' copied'));return
+ }
+ if(!copiedClips.length)return say('Copy a clip first');
+ remember();
+ let delta=round(t)-Math.min(...copiedClips.map(c=>c.start));
+ let rows=copiedClips.map(c=>({...structuredClone(c),id:uid(),start:Math.max(0,c.start+delta)}));
+ let lanes=[...new Set(rows.map(c=>c.track))];
+ if(lanes.some(k=>!P.tracks.some(r=>r.id===k&&!r.lock)||rows.some(c=>c.track===k&&P.clips.some(a=>a.track===k&&a.start<c.start+c.len-.001&&c.start<a.start+a.len-.001)))){
+  for(let lane of lanes.reverse()){let r=newTrack();for(let c of rows)if(c.track===lane)c.track=r.id}
+  $('tracks').scrollTop=0
+ }
+ P.clips.push(...rows);chooseGroup(rows);refresh()
+}
+function jumpTo(u){
+ seek(u);let el=$('tracks'),x=t*px-el.scrollLeft;
+ if(x<0||x>el.clientWidth-125)el.scrollLeft=Math.max(0,t*px-el.clientWidth*.35)
+}
+function jumpEdit(dir){
+ let list=P.clips.flatMap(c=>[c.start,c.start+c.len]).filter(u=>(u-t)*dir>.016);
+ jumpTo(dir>0?Math.min(end(),...list):Math.max(0,...list))
+}
+function stamp(u){return fmt(Math.round(u*30)/30)+':'+String(Math.round(u*30)%30).padStart(2,'0')}
+function addMark(){
+ pause();let at=round(t),i=P.marks.findIndex(m=>Math.abs(m.at-at)<.016);
+ if(i<0){remember();P.marks.push({at,name:'Marker '+(P.marks.length+1)});P.marks.sort((a,b)=>a.at-b.at);refresh();i=P.marks.findIndex(m=>m.at===at)}
+ $('marksPanel').showPopover?.();let field=$('markerName'+i);field?.focus?.();field?.select?.()
+}
+function markerList(){
+ $('markerRows').innerHTML=P.marks.map((m,i)=>'<div class=row><button data-jump="'+i+'">'+stamp(m.at)+'</button><input id=markerName'+i+' aria-label="Marker name" dir=auto maxlength=100 data-rename="'+i+'" value="'+esc(m.name)+'"><button title="Remove marker" data-remove="'+i+'">×</button></div>').join('')||'<small>Press M at the playhead to add a marker.</small>';
+ $('markList').textContent='Markers · '+P.marks.length
+}
+$('markerRows').onchange=e=>{let m=P.marks[e.target.dataset.rename];if(m){remember();m.name=e.target.value.trim()||'Marker';persist();timeline()}};
+$('markerRows').onclick=e=>{let {jump,remove}=e.target.dataset;
+ if(jump!=null){jumpTo(P.marks[jump].at);$('marksPanel').hidePopover()}
+ if(remove!=null){remember();P.marks.splice(+remove,1);refresh()}
+};
+$('markerRows').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();$('marksPanel').hidePopover()}};
+$('markAdd').onclick=addMark;
+function setRange(k){
+ pause();remember();
+ if(k==='clear'){P.inAt=P.outAt=null;P.loop=false}
+ if(k==='i'){P.inAt=round(t);if(P.outAt<=P.inAt)P.outAt=null}
+ if(k==='o'){P.outAt=round(t);if(P.inAt>=P.outAt)P.inAt=null}
+ if(k==='loop')P.loop=!P.loop;
+ refresh()
+}
+function rangeBounds(){return [Math.min(P.inAt??0,end()),Math.min(P.outAt??end(),end())]}
+function loopPlayback(){return !rendering&&!previewEnd&&P.loop}
+for(let [k,b] of Object.entries({i:'setIn',o:'setOut',clear:'clearIO',loop:'repeatIO'}))$(b).onclick=()=>setRange(k);
+function fitSequence(){
+ $('zoom').value=clamp(Math.floor(10*Math.log2(Math.max(1,$('tracks').clientWidth-130)/(4*(end()+2)))),-100,100);
+ $('tracks').scrollLeft=0;timeline()
+}
+$('fitSeq').onclick=fitSequence;
+function rangeUI(){
+ let [a,b]=rangeBounds();
+ $('repeatIO').className=P.loop?'on':'';
+ $('repeatIO').title='Loop preview  '+stamp(a)+' – '+stamp(b);
+ $('setIn').className=P.inAt!=null?'on':'';$('setOut').className=P.outAt!=null?'on':'';
+ $('setIn').title='Mark In (I)  '+stamp(a);$('setOut').title='Mark Out (O)  '+stamp(b);
+ return ((P.inAt!=null||P.outAt!=null)&&b>a?'<div class=ioBand style="left:'+(105+a*px)+'px;width:'+((b-a)*px)+'px"></div>':'')+P.marks.map((m,i)=>m.at>end()?'':'<button class=cue data-cue="'+i+'" title="'+esc(m.name)+' · '+stamp(m.at)+'" style="left:'+(100+m.at*px)+'px"></button>').join('')
+}
+
 function timeline(){
 let activeRows=group();marked=new Set(activeRows.map(c=>c.id));
 $('selCount').textContent=activeRows.length>1?activeRows.length+' selected':'';
 $('binName').textContent='Project: '+P.name;
 
-px=2**($('zoom').value/10-1)*8;let step=[.25,.5,1,2,5,10,15,30,60,120,300].find(s=>s*px>=55)||300;
+px=2**($('zoom').value/10-1)*8;let step=[.25,.5,1,2,5,10,15,30,60,120,300,600,1200,1800,3600].find(s=>s*px>=55)||3600;
 let width=Math.max($('tracks').clientWidth,125+px*(end()+2));$('inner').style.width=width+'px';
 let start=Math.max(0,Math.floor($('tracks').scrollLeft/px/step)-1);
 let html='<div id=head></div><div class=ruler><div class=name>TIME</div>';for(let j=start;j<start+Math.ceil($('tracks').clientWidth/(px*step))+3&&j*step*px<width-125;j++)html+='<span class=tick style="left:'+(105+j*step*px)+'px">'+(step<1?(j*step).toFixed(2):fmt(j*step))+'</span>';
-html+='</div>';for(let r of P.tracks){html+='<div class=track data-r="'+r.id+'"><div class=name><b class=grow>'+r.name+'</b><button data-m="'+r.id+'" class="'+(r.mute?'on':'')+'" title="Mute / hide">M</button><button data-l="'+r.id+'" class="'+(r.lock?'on':'')+'" title="Lock">L</button></div>';
+html+=rangeUI()+'</div>';for(let r of P.tracks){html+='<div class=track data-r="'+r.id+'"><div class=name><b class=grow>'+r.name+'</b><button data-m="'+r.id+'" class="'+(r.mute?'on':'')+'" title="Mute / hide">M</button><button title="Solo track" data-solo="'+r.id+'" class="'+(r.solo?'on':'')+'">S</button><button data-l="'+r.id+'" class="'+(r.lock?'on':'')+'" title="Lock">L</button></div>';
 for(let c of P.clips.filter(c=>c.track===r.id))html+='<div data-id="'+c.id+'" class="clip '+c.kind+(marked.has(c.id)?' sel':'')+'" style="left:'+(105+c.start*px)+'px;width:'+Math.max(4,c.len*px)+'px"><i data-edge=left style="left:0"></i>'+esc(c.label||(c.kind==='text'?c.text:c.kind)) +Object.values(c.keys).flat().map(p=>'<span class=key data-time="'+p[0]+'" style="left:'+p[0]*px+'px">◆</span>').join('')+'<i data-edge=right style="right:0"></i></div>';html+='</div>'}
 $('inner').innerHTML=html;$('head').style.left=105+px*t+'px';$('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
 $('tracks').onscroll=()=>{if(!drag)timeline()};
-$('inner').onpointerdown=e=>{if(timelineTool(e))return;let {m,l,edge,time}=e.target.dataset;if(m||l){remember();let a=P.tracks.find(r=>r.id===(m||l)),k=m?'mute':'lock';a[k]=!a[k];refresh();return}if(e.target.closest('.name'))return;
+$('inner').onpointerdown=e=>{if(e.target.dataset.cue!=null){jumpTo(P.marks[e.target.dataset.cue].at);return}if(timelineTool(e))return;let {m,l,edge,time,solo}=e.target.dataset;if(solo){let r=P.tracks.find(a=>a.id===solo);remember();r.solo=!r.solo;refresh();return}if(m||l){remember();let a=P.tracks.find(r=>r.id===(m||l)),k=m?'mute':'lock';a[k]=!a[k];refresh();return}if(e.target.closest('.name'))return;
 let el=e.target.closest('.clip');if(!el&&tool==='v'&&!e.target.closest('.ruler'))return boxStart(e);if(!el){seek((e.clientX-$('inner').getBoundingClientRect().left-105)/px);drag={scrub:true};return}
 let c=P.clips.find(a=>a.id===el.dataset.id);if(track(c).lock)return;pause();
 if(e.shiftKey||e.ctrlKey||e.metaKey){lastTitlePress=null;let rows=group();chooseGroup(rows.includes(c)?rows.filter(a=>a!==c):rows.concat(c));paintGroup();return}
@@ -379,7 +449,12 @@ try{await new Promise((res,rej)=>{el.onerror=rej;el[k==='image'?'onload':'onload
 let insert=()=>add(clip(k,0,t,len,{file:key,label:f.name,limit:k==='image'?null:len}));if(!assets.has(key)){let b=document.createElement('button');b.innerHTML=(k==='image'?'<img src="'+url+'">':'＋')+'<span>'+esc(f.name)+'</span>';b.onclick=insert;$('assets').append(b);assets.set(key,{url,el})}else URL.revokeObjectURL(url);
 if(!only)insert()}catch{say('Unsupported: '+f.name);return}}missing();draw()}
 $('drop').onclick=()=>{mode=false;$('files').click()};$('relink').onclick=()=>{mode=true;$('files').click()};$('files').onchange=e=>{ingest([...e.target.files],mode);e.target.value=''};window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();if(!rendering)ingest([...e.dataTransfer.files])};
-window.onkeydown=e=>{if(rendering||$('modal').open||e.target.isContentEditable||e.target.tagName==='TEXTAREA'||(e.target.tagName==='INPUT'&&!['range','checkbox','button'].includes(e.target.type)))return;let lower=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&lower==='a'){e.preventDefault();selectAllClips(e.shiftKey);return}if(!e.ctrlKey&&!e.altKey&&Object.hasOwn(toolsMap,lower)){chooseTool(lower);return}if(lower==='escape'){selectAllClips(true);$('items').hidden=true;return}if(lower==='enter'&&pathPoints.length){finishPath();return}let key=(e.ctrlKey?'ctrl+':'')+e.key.toLowerCase(),cmd={' ':'play','ctrl+s':'save','ctrl+z':e.shiftKey?'redo':'undo','ctrl+k':'split','ctrl+d':'dup',delete:'del',arrowleft:'prev',arrowright:'next',home:'home'}[key];if(cmd){e.preventDefault();$(cmd).click()}};
+window.onkeydown=e=>{if(rendering||$('modal').open||e.target.isContentEditable||e.target.tagName==='TEXTAREA'||(e.target.tagName==='INPUT'&&!['range','checkbox','button'].includes(e.target.type)))return;let lower=e.key.toLowerCase();
+ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&['c','v','x'].includes(lower)){e.preventDefault();clipboardEdit(lower);return}
+ if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
+ let fn={i:()=>setRange('i'),o:()=>setRange('o'),m:addMark,arrowup:()=>jumpEdit(-1),arrowdown:()=>jumpEdit(1),'\\':fitSequence}[lower];
+ if(fn){e.preventDefault();fn();return}
+ }if((e.ctrlKey||e.metaKey)&&lower==='a'){e.preventDefault();selectAllClips(e.shiftKey);return}if(!e.ctrlKey&&!e.altKey&&Object.hasOwn(toolsMap,lower)){chooseTool(lower);return}if(lower==='escape'){selectAllClips(true);$('items').hidden=true;return}if(lower==='enter'&&pathPoints.length){finishPath();return}let key=(e.ctrlKey?'ctrl+':'')+e.key.toLowerCase(),cmd={' ':'play','ctrl+s':'save','ctrl+z':e.shiftKey?'redo':'undo','ctrl+k':'split','ctrl+d':'dup',delete:'del',arrowleft:'prev',arrowright:'next',home:'home'}[key];if(cmd){e.preventDefault();$(cmd).click()}};
 
 const types=['video/mp4;codecs=avc1.420028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'],mime=types.find(s=>window.MediaRecorder?.isTypeSupported(s)),ext=mime?.includes('mp4')?'mp4':'webm';
 $('export').onclick=()=>{pause();if(!mime||!end()||missing())return say('Check media & browser');$('progress').value=0;$('message').textContent=ext.toUpperCase()+' • '+fmt(end())+' • Real time, keep this tab visible';$('modal').showModal()};
@@ -403,15 +478,18 @@ const extra=['solid','clear','bars','leader','adjust','path'];
 let tool='v',pathPoints=[],kfDrag,toolDrag,tone,toneGain,seqIndex=0;
 function normalize(c){for(const k of fields)c[k]??=def[k];c.blend??='source-over';c.uniform??=true;return c}
 function session(){
+ P.marks=(Array.isArray(P.marks)?P.marks:[]).filter(m=>m&&Number.isFinite(m.at)&&m.at>=0&&typeof m.name==='string');
+ for(let k of ['inAt','outAt'])if(!Number.isFinite(P[k])||P[k]<0)P[k]=null;
+ markerList();
  P.tabs??=[];P.sequence??='Sequence 01';P.clips.forEach(normalize);
  $('seqs').innerHTML=[P,...P.tabs].map((v,i)=>'<option value="'+i+'">'+esc(v.sequence)+'</option>').join('');
  $('seqs').value='0'
 }
 function swap(i,name){
  pause();remember();
- let {tracks,clips,sequence,ratio}=P;
+ let {tracks,clips,sequence,ratio,marks,inAt,outAt,loop}=P;
  let next=i?P.tabs.splice(i-1,1)[0]:{tracks:project().tracks,clips:[],sequence:name,ratio};
- P.tabs.push({tracks,clips,sequence,ratio});Object.assign(P,next);id=P.clips[0]?.id;t=0;refresh()
+ P.tabs.push({tracks,clips,sequence,ratio,marks,inAt,outAt,loop});Object.assign(P,{marks:[],inAt:null,outAt:null,loop:false},next);id=P.clips[0]?.id;t=0;refresh()
 }
 $('seqs').onchange=e=>swap(+e.target.value);
 const items={'sequence':'Sequence','shortcut':'Project Shortcut','offline':'Offline File','adjust':'Adjustment Layer','bars':'Bars and Tone','black':'Black Video','solid':'Color Matte','clear':'Transparent Video','leader':'Universal Counting Leader'};
