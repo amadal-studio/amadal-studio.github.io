@@ -272,25 +272,25 @@ const propValue=(p,u=t-p.c.start)=>keyValue(p.keys[p.k],p.vals[p.k],u-p.zero);
 const allPaths=c=>[...fields,...Object.keys(KIND[c.kind]||{}),...c.fx.flatMap(f=>Object.keys(FX[f.type]?.params||{}).map(k=>f.id+'.'+k))];
 const keyedPaths=c=>allPaths(c).filter(k=>{let p=propOf(c,k);return p.keys[p.k]?.length});
 let newEase='Smooth';
-// value is in stored units. force adds a key even with Auto Key off (stopwatch and diamond buttons).
+// Animated properties always record at the playhead. Auto Key also arms static properties.
 function writeProp(p,value,force=false){
  let u=round(clamp(t-p.c.start,0,p.c.len))-p.zero,a=p.keys[p.k],hit=a?.find(k=>Math.abs(k[0]-u)<near());
  if(hit){hit[1]=value;return}
- if(force||P.auto){
-  a=p.keys[p.k]??=[];
-  let same=a.length&&Math.abs(value-propValue(p))<1e-9;
-  if(same)splitKey(a,u,value);
-  else{
-   let first=Math.max(0,p.zero)-p.zero;
-   if(!force&&!a.length&&u>first+near())a.push([first,p.vals[p.k],{e:newEase}]);
-   a.push([u,value,{e:newEase}])
-  }
-  a.sort((x,y)=>x[0]-y[0])
- }else if(a?.length){
-  // Auto Key is off, so no key may appear: move the whole animation by the same amount.
-  let d=value-propValue(p);for(let k of a)k[1]+=d;
-  if(d)say('Auto Key is off • moved the whole animation')
- }else p.vals[p.k]=value
+ // A canvas move edits Position as a pair. If only one axis was armed, keep
+ // the other axis at its old value at each previous position key.
+ let paired=!force&&!a?.length&&drag?.pos&&(p.path==='x'||p.path==='y')&&p.keys[p.k==='x'?'y':'x'];
+ if(paired?.length){
+  a=p.keys[p.k]=paired.filter(k=>Math.abs(k[0]-u)>=near()).map(k=>[k[0],p.vals[p.k],{e:newEase}])
+ }
+ if(!force&&!P.auto&&!a?.length&&!paired?.length){p.vals[p.k]=value;return}
+ a=p.keys[p.k]??=[];
+ if(a.length&&Math.abs(value-propValue(p))<1e-9)splitKey(a,u,value);
+ else{
+  let first=Math.max(0,p.zero)-p.zero;
+  if(!force&&!a.length&&!paired?.length&&u>first+near())a.push([first,p.vals[p.k],{e:newEase}]);
+  a.push([u,value,{e:newEase}])
+ }
+ a.sort((x,y)=>x[0]-y[0])
 }
 
 const finite=v=>typeof v==='number'&&Number.isFinite(v),safeId=v=>/^[\w-]+$/.test(v);
