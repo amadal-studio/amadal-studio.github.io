@@ -91,16 +91,19 @@ async function restoreMedia(ask=false){
 }
 $('reconnect').onclick=()=>restoreMedia(true);
 
-async function pickMedia(only){
- mode=only;
+// then() receives the chosen files instead of the media bin.
+let pickThen=null;
+async function pickMedia(only,then=null){
+ mode=only;pickThen=then;const take=then||((files,handles)=>ingest(files,only,handles));
  if(!window.showOpenFilePicker)return $('files').click();
  try{
   let handles=await showOpenFilePicker({multiple:true,types:[{description:'Media',accept:{'video/*':['.mp4','.mov','.m4v','.webm','.mkv'],'audio/*':['.mp3','.wav','.m4a','.aac','.ogg','.flac'],'image/*':['.png','.jpg','.jpeg','.webp','.gif','.svg','.avif']}}]});
-  await ingest(await Promise.all(handles.map(h=>h.getFile())),only,handles)
- }catch(e){if(e.name!=='AbortError')$('files').click()}
+  var picked=[await Promise.all(handles.map(h=>h.getFile())),handles]
+ }catch(e){if(e.name==='AbortError')return;return $('files').click()}
+ await take(...picked)
 }
 $('drop').onclick=()=>pickMedia(false);$('relink').onclick=()=>pickMedia(true);
-$('files').onchange=e=>{ingest([...e.target.files],mode);e.target.value=''};
+$('files').onchange=e=>{let files=[...e.target.files],then=pickThen;pickThen=null;e.target.value='';if(then)then(files,[]);else ingest(files,mode)};
 async function dropFiles(data){
  let files=[...data.files],jobs=[...data.items].filter(i=>i.kind==='file').map(i=>i.getAsFileSystemHandle?.().catch(()=>null));
  let handles=await Promise.all(jobs),byName=new Map(handles.filter(h=>h?.kind==='file').map(h=>[h.name,h]));
@@ -112,6 +115,7 @@ async function dropFiles(data){
 function renderBin(){
  $('assets').innerHTML='';
  for(let m of P.media)addMediaRow(m.key,assets.get(m.key)||m,!assets.has(m.key));
+ $('layAll').hidden=!P.media.some(m=>assets.has(m.key));
  $('reconnect').hidden=!locked.length;$('reconnect').textContent='Reconnect '+locked.length+(locked.length>1?' files':' file')
 }
 function addMediaRow(key,a,gone){
