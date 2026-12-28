@@ -11,13 +11,13 @@ let profile=fs.mkdtempSync(path.join(os.tmpdir(),'amadal-profile-')),ctx,p,error
 async function launch(){
  ctx=await chromium.launchPersistentContext(profile,{viewport:{width:1500,height:950},acceptDownloads:true,args:['--autoplay-policy=no-user-gesture-required']});
  // Native file windows cannot be driven here, so imports use the plain file input unless a test replaces these.
- await ctx.addInitScript(()=>{delete window.showOpenFilePicker;delete window.showSaveFilePicker;delete Window.prototype.showOpenFilePicker;delete Window.prototype.showSaveFilePicker});
+ await ctx.addInitScript(()=>{delete window.showOpenFilePicker;delete window.showSaveFilePicker;delete Window.prototype.showOpenFilePicker;delete Window.prototype.showSaveFilePicker;localStorage.getItem('amadal-simple')??localStorage.setItem('amadal-simple','0')});
  p=ctx.pages()[0]||await ctx.newPage();p.on('pageerror',e=>errors.push(e.stack));p.on('dialog',d=>d.accept());await open()
 }
-async function open(){await p.goto(url);await p.waitForFunction(()=>typeof P==='object'&&P&&document.querySelector('.clip,.track')&&$('saveState').textContent.startsWith('Saved'))}
+async function open(){await p.goto(url);await p.waitForFunction(()=>typeof P==='object'&&P&&document.querySelector('.clip,.track')&&$('saveState').textContent.startsWith('Saved')&&(!firstVisit||startBox.open));await p.evaluate(()=>startBox.close())}
 const ev=(f,a)=>p.evaluate(f,a),saved=()=>p.waitForFunction(()=>$('saveState').textContent.startsWith('Saved'));
 const clipEl=i=>p.locator('[data-id="'+i+'"]');
-const fresh=async()=>{let pid=await ev(()=>P.pid);await p.click('#fresh');await p.waitForFunction(pid=>P.pid!==pid&&$('saveState').textContent.startsWith('Saved')&&$('note').textContent.includes('Projects'),pid)};
+const fresh=async()=>{let pid=await ev(()=>P.pid);await p.click('#fresh');await p.click('[data-shape=land]');await p.click('[data-start=empty]');await p.waitForFunction(pid=>P.pid!==pid&&$('saveState').textContent.startsWith('Saved')&&$('note').textContent.includes('Projects'),pid)};
 // A hash of the rendered picture without the editor's selection outline.
 const look=(at)=>ev(at=>{let keep=[t,id];t=at;id=null;paint();let c=document.createElement('canvas');c.width=192;c.height=108;let k=c.getContext('2d');k.drawImage(cv,0,0,192,108);let d=k.getImageData(0,0,192,108).data,h=0;for(let i=0;i<d.length;i+=4)h=(h*31+d[i]+d[i+1]*3+d[i+2]*7)|0;[t,id]=keep;draw();return h},at);
 const probe=f=>JSON.parse(execFileSync('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',f]));
@@ -214,6 +214,64 @@ test('project file round trip, damaged files and local versions',async()=>{
  await fresh();await p.setInputFiles('#fileopen',file('round.amadal'));await p.waitForFunction(()=>P.clips.length===2);assert.equal(await ev(()=>JSON.stringify(P.clips)),want);
  fs.writeFileSync(file('bad.amadal'),'{"version":1');await p.setInputFiles('#fileopen',file('bad.amadal'));await p.waitForFunction(()=>$('note').textContent.includes('damaged'));assert.equal(await ev(()=>P.clips.length),2);
  await p.click('#projects');await p.waitForSelector('#projectsPanel[open]');assert(await p.locator('#projectRows .row').count()>2);await p.click('[data-act=close]')
+});
+test('new video: shape, files in order, music underneath, first visit is clean',async()=>{
+ await p.click('#fresh');await p.click('[data-shape=port]');let [chooser]=await Promise.all([p.waitForEvent('filechooser'),p.click('[data-start=files]')]);await chooser.setFiles([file('flash.mp4'),file('card.png'),file('music.wav')]);
+ await p.waitForFunction(()=>P.clips.length===4);assert.deepEqual(await rows(),[['video','V1',0,6,0],['image','V1',6,5,0],['audio','A1',0,6,0],['audio','A2',0,8,0]]);
+ assert.deepEqual(await ev(()=>[P.w,P.h,P.ratio,P.clips[0].pair===P.clips[1].pair,P.clips.at(-1).pair]),[1080,1920,'port',true,null]);
+ // Cancelling leaves the project alone.
+ let pid=await ev(()=>P.pid);await p.click('#fresh');await p.click('[data-start=close]');assert.equal(await ev(()=>P.pid),pid);
+ let other=await ctx.browser()?.newContext?.().catch(()=>null);if(other){let q=await other.newPage();await q.goto(url);await q.waitForSelector('#startBox[open]');assert.equal(await q.evaluate(()=>P.clips.length),0);await other.close()}
+});
+test('transitions: + on a cut, live tiles, every cut at once, all types start and end clean',async()=>{
+ await fresh();await p.setInputFiles('#files',[file('flash.mp4'),file('card.png')]);await p.waitForFunction(()=>P.media.length===2);
+ await ev(()=>{let a=P.media.find(m=>m.kind==='image').key,put=(s,o={})=>P.clips.push(clip('image',3,s,2,{file:a,label:'card.png',limit:null,...o}));put(0);put(2,{sat:0});put(4,{light:160});put(8);refresh()});
+ assert.equal(await p.locator('.cutAdd').count(),2,'only where clips touch');
+ await p.locator('.cutAdd').first().click();await p.waitForSelector('#cutPicker:popover-open');assert.equal(await p.locator('#cutTiles button').count(),13);
+ let tile=()=>ev(()=>{let c=document.querySelector('[data-pickcut=wipe] canvas');return [...c.getContext('2d').getImageData(0,0,c.width,c.height).data].reduce((h,v)=>(h*31+v)|0,0)}),a=await tile();await p.waitForFunction(()=>performance.now()-picking.began>900);assert.notEqual(await tile(),a,'tiles move');
+ await p.click('[data-pickcut=whip]');assert.deepEqual(await ev(()=>P.clips.map(c=>c.cut?.type)),[undefined,'whip',undefined,undefined]);await ev(()=>pause());
+ await p.locator('.cutAdd').click();await p.check('#cutAll');await p.click('[data-pickcut=glitch]');await ev(()=>pause());assert.deepEqual(await ev(()=>P.clips.map(c=>c.cut?.type)),[undefined,'glitch','glitch',undefined]);
+ await p.click('#undo');assert.deepEqual(await ev(()=>P.clips.map(c=>c.cut?.type)),[undefined,'whip',undefined,undefined],'one undo');
+ let bad=await ev(()=>{
+  let shot=v=>{t=v;paint();let c=document.createElement('canvas');c.width=96;c.height=54;let k=c.getContext('2d');k.drawImage(cv,0,0,96,54);return k.getImageData(0,0,96,54).data},gap=(a,b)=>{let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-b[i]));return m},out=[];id=null;
+  let b=P.clips[1],k=b.cut;delete b.cut;let A=shot(1.2),B=shot(2.8);
+  for(let type in CUTS)if(!CUTS[type].sound){b.cut={...k,...newCut(type,P.clips[0],b),len:1};let mid=shot(2);if(gap(shot(1.5),A)>3||gap(shot(2.5),B)>3||gap(mid,A)<8&&gap(mid,B)<8)out.push(type)}
+  b.cut=k;return out
+ });assert.deepEqual(bad,[]);
+ // The panel can remove it again.
+ await p.locator('.cut').click();await p.click('[data-cutdo=remove]');assert.equal(await p.locator('.cut').count(),0)
+});
+test('Simple controls: few of them, sliders write the same values, speed keeps sound and later clips together',async()=>{
+ await fresh();await ev(()=>setSimple(true));await p.setInputFiles('#files',[file('flash.mp4'),file('card.png')]);await p.waitForFunction(()=>P.media.length===2);await p.click('#layAll');
+ await p.locator('.clip.video').click();assert.equal(await p.locator('#inspector .watch').count(),0,'no keyframe buttons');
+ let size=p.locator('input[type=range][data-sl=scale]');await size.fill('150');assert.equal(await ev(()=>P.clips[0].scale),150);await size.focus();let at=await ev(()=>t);await p.keyboard.press('ArrowRight');assert.deepEqual(await ev(()=>[P.clips[0].scale,t]),[151,at]);
+ await p.locator('input[type=number][data-sl=opacity]').fill('40');await p.keyboard.press('Enter');assert.equal(await ev(()=>P.clips[0].opacity),40);await p.click('#undo');assert.equal(await ev(()=>P.clips[0].opacity),100);
+ await p.click('[data-place=fit]');assert.equal(await ev(()=>P.clips[0].scale),100);
+ await p.click('[data-speed="200"]');assert.deepEqual(await rows(),[['video','V1',0,3,0],['image','V1',3,5,0],['audio','A1',0,3,0]]);
+ await p.locator('input[type=range][data-sl=volume]').fill('30');assert.equal(await ev(()=>P.clips.find(c=>c.kind==='audio').volume),30);
+ // Moving an animated value records at the playhead, as in Advanced.
+ await ev(()=>{P.clips[0].keys.scale=[[0,100,{e:'Linear'}],[2,200,{e:'Linear'}]];refresh();seek(1)});await size.fill('80');assert.deepEqual(await ev(()=>P.clips[0].keys.scale.map(k=>k.slice(0,2))),[[0,100],[1,80],[2,200]]);
+ await p.click('[data-simple="0"]');assert(await p.locator('#inspector .watch').count()>4);await saved();await open();assert.equal(await ev(()=>simpleOn),false,'remembers the choice')
+});
+test('ready animations: start and end follow trims, splits stay clean, replace, remove, text',async()=>{
+ await fresh();await ev(()=>{setSimple(true);P.clips.push(clip('shape',3,0,4,{width:400,height:300,color:'#ff5533'}));id=P.clips[0].id;refresh()});let fx=()=>ev(()=>P.clips.map(c=>c.fx.map(f=>[f.role||'',f.name,num(f.start,3),num(moveLen(f),3)])));
+ await p.click('.animTiles [data-anim=Pop]');await p.click('[data-animtab=out]');await p.click('.animTiles [data-anim="Slide left"]');await ev(()=>pause());assert.deepEqual(await fx(),[[['in','Pop',0,.6],['out','Slide left',3.5,.5]]]);
+ let still=await look(2);assert.notEqual(await look(.1),still);assert.notEqual(await look(3.9),still);assert.equal(await look(3.4),still);
+ await ev(()=>{P.clips[0].len=3;refresh()});assert.deepEqual((await fx())[0][1],['out','Slide left',2.5,.5]);assert.equal(await look(2.4),still);assert.notEqual(await look(2.9),still);
+ await p.locator('input[type=range][data-sl="@out"]').fill('1');assert.deepEqual((await fx())[0][1],['out','Slide left',2,1]);
+ let frames=[];for(let at of [.2,1.4,1.6,2.5])frames.push(await look(at));await ev(()=>{seek(1.5);edit('split')});
+ assert.deepEqual(await fx(),[[['in','Pop',0,.6]],[['out','Slide left',.5,1]]]);let after=[];for(let at of [.2,1.4,1.6,2.5])after.push(await look(at));assert.deepEqual(after,frames,'a split changes nothing');
+ await p.click('#undo');await ev(()=>{id=P.clips[0].id;seek(2.5);edit('split')});assert.deepEqual((await fx())[0].map(f=>f[0]),['in',''],'a cut animation becomes an ordinary effect');after=[];for(let at of [.2,1.4,1.6,2.5])after.push(await look(at));assert.deepEqual(after,frames);
+ await p.click('#undo');await ev(()=>{id=P.clips[0].id;refresh()});await p.click('[data-animtab=in]');await p.click('.animTiles [data-anim=Fade]');await ev(()=>pause());assert.deepEqual((await fx())[0].map(f=>f[1]),['Slide left','Fade']);await p.click('.animTiles button[data-anim=""]');assert.deepEqual((await fx())[0].map(f=>f[1]),['Slide left']);
+ await ev(()=>{P.clips=[clip('text',3,0,4,{text:'سلام عليكم جميعا'})];id=P.clips[0].id;refresh()});await p.click('.animTiles [data-anim=Typewriter]');await ev(()=>pause());assert.notEqual(await look(.4),await look(3));await p.click('.animTiles [data-anim=Rise]');await ev(()=>pause());assert.deepEqual(await ev(()=>[P.clips[0].keys.reveal,P.clips[0].reveal]),[undefined,100]);
+ await saved();let want=await ev(()=>JSON.stringify(P.clips));await open();assert.equal(await ev(()=>JSON.stringify(P.clips)),want);await ev(()=>setSimple(false))
+});
+test('export: presets by shape, checks before rendering, transitions and animations in the file',async()=>{
+ await fresh();await ev(()=>{Object.assign(P,{w:2160,h:3840,ratio:'port'});P.clips=[clip('solid',3,0,1,{color:'#cc3344'}),clip('solid',3,1,1,{color:'#3377cc'}),clip('solid',3,3,1,{color:'#33cc77'}),clip('text',2,0,1,{text:'Out of frame',x:100,size:200})];P.clips[1].cut={...newCut('whip',P.clips[0],P.clips[1])};refresh()});
+ await p.click('#export');await p.waitForFunction(()=>$('message').textContent.includes('1080×1920'));let note=await p.locator('#exportChecks').innerText();assert.match(note,/Nothing on screen: 1 s from 0:02/);assert.match(note,/Out of frame/);
+ await p.click('[data-place-for=youtube]');assert.match(await p.locator('#placeNote').innerText(),/9:16.*16:9/s);await p.click('[data-reshape=land]');assert(await ev(()=>$('resizeBox').open&&!$('modal').open&&$('rzRatio').value==='land'));await p.click('#rzCancel');
+ await p.click('#export');await p.locator('#exportChecks button').first().click();assert.equal(await ev(()=>t),2);
+ let r=await exportFile('preset.mp4');assert.deepEqual([r.video.width,r.video.height,+r.video.nb_read_frames],[1080,1920,120])
 });
 test('installed copy works with the network off: reopen, import, edit, save, export',async()=>{
  await fresh();await p.fill('#project','Offline demo');await p.locator('#project').press('Tab');

@@ -211,6 +211,21 @@ function runEffects(c,u,s,W,H){
 // Timing edits. Keys outside the visible part of a clip are kept, so a trim or split never changes the curve.
 const shiftKeys=(keys,d)=>Object.fromEntries(Object.entries(keys).map(([k,a])=>[k,a.map(p=>[p[0]-d,p[1],structuredClone(p[2])])]));
 function pinFades(c){for(let f of c.fx)if(f.len==null&&f.fadeOut>0)f.len=c.len-f.start}
+// An effect with a role belongs to one end of its clip and follows that end when the clip is trimmed:
+// 'in' to the start, 'out' to the end, 'loop' to the whole clip.
+const moveLen=f=>f.keys.progress?.at(-1)?.[0]||0;
+function pinRoles(c){
+ for(let f of c.fx)if(!f.role)continue;
+ else if(f.keys.progress?.length&&(f.keys.progress.length!==2||f.keys.progress[0][0])||!['in','out','loop'].includes(f.role))delete f.role;
+ else if(f.role==='in'||f.role==='loop'&&moveLen(f)){f.start=0;if(f.role==='loop')f.keys.progress.at(-1)[0]=c.len}
+ else if(f.role==='out')f.start=c.len-moveLen(f)
+}
+// After a cut neither half may animate at the new edge. An animation the cut goes through becomes an ordinary effect.
+function halveRoles(left,right,at){
+ let keep=(f,done)=>done?false:(delete f.role,true),whole=f=>f.role==='loop'&&moveLen(f);
+ left.fx=left.fx.filter(f=>f.role==='out'?keep(f,at<=f.start+1e-6):!whole(f)||keep(f));
+ right.fx=right.fx.filter(f=>f.role==='in'?keep(f,-f.start>=moveLen(f)-1e-6):!whole(f)||keep(f))
+}
 function freshEffects(c){for(let f of c.fx)f.id=uid();delete c.cut;return c}
 
 // Parenting: a child follows its parent's position, scale and rotation from the moment it was linked.

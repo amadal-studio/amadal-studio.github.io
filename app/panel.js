@@ -226,9 +226,10 @@ function inspect(){
  $('autoKey').className=P.auto?'on':'';$('autoKey').setAttribute('aria-pressed',!!P.auto);
  if(c&&cutSel===c.id&&c.cut){b.innerHTML=cutPanel(c);return}
  if(!c||track(c).lock){b.innerHTML='<div id=ecHead><h3>Effect Controls</h3></div><small>'+(c?'This track is locked.':'Select a clip to edit it.')+'</small>';return}
+ if(simpleOn){b.innerHTML=simplePanel(c);b.scrollTop=top;showValues();return}
  let input=(k,label,type='number',attrs='')=>'<label>'+label+'<input id="prop'+k+'" data-k="'+k+'" type="'+type+'" '+attrs+' value="'+esc(c[k])+'" dir="auto"></label>',check=(k,label)=>'<label class=grow><input type=checkbox data-k="'+k+'" '+(c[k]?'checked':'')+'> '+label+'</label>',pick=(k,label,list)=>'<label>'+label+'<select data-k="'+k+'">'+list.map(([v,n])=>'<option value="'+v+'" '+(String(c[k]??list[0][0])===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
  let u=useOf(c),all=hasMore().every(k=>moreOpen.has(k));
- let html='<div id=ecHead><div class=row><h3 title="Effect Controls">'+esc(clipName(c))+'</h3><span class=seg><button data-level=basic class="'+(moreOpen.size?'':'on')+'">Basic</button><button data-level=all class="'+(all?'on':'')+'">Advanced</button></span><button data-panel=reset title="Reset this panel to its default layout" aria-label="Reset panel layout">↺</button></div>'+
+ let html='<div id=ecHead><div class=row><h3 title="Effect Controls">'+esc(clipName(c))+'</h3><span class=seg><button data-simple=1>Simple</button><button data-simple=0 class=on aria-pressed=true>Advanced</button></span><button data-level="'+(all?'basic':'all')+'" title="Show or hide the less common settings of every group">'+(all?'Less':'All')+'</button><button data-panel=reset title="Reset this panel to its default layout" aria-label="Reset panel layout">↺</button></div>'+
  '<div class=row><input id=ecTime aria-label="Playhead time" title="Playhead time. Type m:ss:frames, seconds, or +10 frames" autocomplete=off><small class=grow id=ecLocal></small><button data-ec=out title="Zoom out (Ctrl+wheel)">−</button><button data-ec=in title="Zoom in (Ctrl+wheel)">＋</button><button data-ec=fit title="Show the whole clip">Fit</button></div><div id=ecRuler></div><div id=ecNav title="Drag to scroll, drag the ends to zoom"><i><u data-end=l style="left:0"></u><u data-end=r style="right:0"></u></i></div></div>'+
  (graphOpen?'':keyBar(c))+(u?templateCard(u):'')+(c.ref&&!u?.clip?'<button data-open-nest="1">Open '+esc(c.label)+'</button>':'');
  if(['text','counter'].includes(c.kind))html+=card(c,'Text',(c.kind==='text'?'<label>Text<textarea id=proptext data-k=text rows=2 dir=auto>'+esc(c.text)+'</textarea></label>':input('text','Suffix','text')+input('value','Target')+propRow(c,'count'))+'<div class=pair>'+input('size','Font size')+input('color','Fill','color')+'</div>'+(c.kind==='text'&&(c.keys.reveal?.length||c.reveal<100)?propRow(c,'reveal'):''),textMore(c,input,check,pick));
@@ -266,7 +267,7 @@ function textMore(c,input,check,pick){
 const clipName=c=>c.label||(c.kind==='text'?c.text:c.kind==='shape'?(c.shape==='path'?'Path':SHAPES[c.shape]?.[0]||'Shape'):c.kind);
 // Follow the playhead without rebuilding the panel.
 function showValues(){
- let c=selected();if(!c)return;
+ let c=selected();if(!c)return;if(simpleOn)return simpleValues(c);
  let b=$('inspector'),u=t-c.start;
  b.style.setProperty('--now',u);
  if($('ecTime')&&document.activeElement!==$('ecTime')){$('ecTime').value=stamp(t);$('ecLocal').textContent=u>=0&&u<=c.len+1e-6?'Clip '+stamp(u)+' / '+stamp(c.len):'Outside the clip'}
@@ -284,10 +285,11 @@ function commitProp(p,shown){
  writeProp(p,v)
 }
 let colorEdit=null;
-$('inspector').oninput=e=>{let el=e.target,c=selected();if(el.type!=='color'||!c||!el.dataset.k)return;if(colorEdit!==el){remember();colorEdit=el}c[el.dataset.k]=el.value;draw()};
+$('inspector').oninput=e=>{let el=e.target,c=selected();if(c&&simpleInput(el,c))return;if(el.type!=='color'||!c||!el.dataset.k)return;if(colorEdit!==el){remember();colorEdit=el}c[el.dataset.k]=el.value;draw()};
 $('inspector').onchange=e=>{
  let el=e.target,c=selected(),d=el.dataset;if(!c||el.id==='ecTime')return;
  if(d.cd)return editChart(el);
+ if(simpleChange(el,c))return;
  if(templateChange(el))return;
  if(el.type==='color'&&colorEdit===el){colorEdit=null;return refresh()}
  let v=el.type==='number'?+el.value:el.type==='checkbox'?el.checked:el.value;
@@ -303,7 +305,7 @@ $('inspector').onchange=e=>{
  remember();
  if(d.path)commitProp(propOf(c,d.path),v);
  else if(d.ft){
-  let f=c.fx.find(f=>f.id===el.closest('[data-fx]').dataset.fx);
+  let f=c.fx.find(f=>f.id===el.closest('[data-fx]').dataset.fx);delete f.role;
   if(d.ft==='hold')f.hold=v;
   if(d.ft==='start'){if(f.len==null&&v>=c.len-tick())v=c.len-tick();moveEffect(c,f,round(v))}
   // An effect cannot last longer than its clip.
@@ -330,7 +332,9 @@ $('inspector').onclick=e=>{
  if(d.cd){if(d.addRow||d.dropRow!==undefined)editChart(b);return}
  if(templateClick(e,c,d))return;
  if(d.boxed){let [w,h]=sourceSize(c,assets.get(c.file)?.el,stageW,stageH);remember();c.boxW=Math.round(w);c.boxH=Math.round(h);return refresh()}
+ if(simpleClick(c,d))return;
  if(panelClick(e,c,d))return;
+ if(f&&(d.dir||['dup','reset','full'].includes(d.act)))delete f.role;
  if(d.act){
   if(d.act!=='toggle')e.preventDefault();
   if(d.act==='full'){remember();f.len=null;refresh();return}
@@ -478,7 +482,7 @@ function motionMove(e){
  else if(m.kind==='pathPoint')pathPointMove(e,m);
  else if(m.kind==='keys'){if(dragKeys(m,dx/m.scale))t=clamp(m.c.start+m.lead[0]+m.zero,0,end())}
  else if(m.kind==='span'){
-  let {c,f,o}=m,d=dx/m.scale;
+  let {c,f,o}=m,d=dx/m.scale;delete o.role;delete f.role;
   if(m.side==='left'){Object.assign(f,structuredClone(o));moveEffectStart(f,Math.min(m.end-tick(),snapFrame(c,Math.max(0,o.start+d))))}
   else if(m.side==='right'){let z=snapFrame(c,clamp(m.end+d,Math.max(0,o.start)+tick(),c.len));f.len=z>=c.len-.001&&o.len==null?null:z-o.start}
   else{let len=m.end-o.start;f.len=o.len==null&&d<=0&&o.start+d>=0?len:o.len??len;f.start=snapFrame(c,clamp(o.start+d,Math.min(o.start,0),c.len-tick()))}

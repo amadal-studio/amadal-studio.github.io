@@ -10,5 +10,5 @@ $('quality').onchange=e=>{quality=+e.target.value;try{localStorage.setItem('amad
  await restoreMedia();for(let a of assets.values())findProxy(a);
  // Ask once per start for storage that is not cleared automatically. A refusal changes nothing else.
  navigator.storage?.persist?.().catch(()=>{});
- startOffline()
+ startOffline();if(firstVisit)openStart(true)
 })();

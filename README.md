@@ -9,7 +9,9 @@ Video editing and motion graphics in the browser, online and offline. No server,
 | `app/panel.js`, `app/graph.js` | Effect Controls, Effects library, layer lanes, graph editor |
 | `app/format.js` | Sequence size, frame rate and time code |
 | `app/shapes.js`, `app/text.js`, `app/charts.js` | Vector shapes and paths, titles and counters, data charts and picture frames |
-| `app/cuts.js`, `app/arrange.js`, `app/space.js`, `app/scrub.js` | Transitions, align and stagger, workspaces and Source Monitor, playhead |
+| `app/cuts.js`, `app/arrange.js`, `app/space.js`, `app/scrub.js` | Transitions and their picker, align and stagger, workspaces and Source Monitor, playhead |
+| `app/simple.js` | Simple mode of Effect Controls: sliders and ready-made start, end and loop animations |
+| `app/start.js`, `app/deliver.js` | New video window and files in order; export presets and the checks before a render |
 | `app/timeline.js` | Linked picture and sound, In to Out range, track heights |
 | `app/templates.js`, `app/catalogue.js`, `app/resize.js` | Template variables, library and brand kits; the 50 built-in templates; other sizes of a sequence |
 | `app/media.js`, `app/store.js` | Media references, waveforms, proxies, projects in IndexedDB |

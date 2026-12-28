@@ -97,7 +97,7 @@ async function openProject(p,handle=null){
  return true
 }
 const blank=async p=>{if(await openProject(p))say('The previous project is under Projects')};
-$('fresh').onclick=()=>blank(project());
+$('fresh').onclick=()=>openStart();
 $('demo').onclick=()=>{let keep=P;example();let demo=P;P=keep;id=null;blank(demo)};
 // A linked project opens as a new local copy, so it cannot overwrite the one it came from.
 function replace(p){p.pid=uid();return blank(p)}
@@ -201,13 +201,14 @@ async function keepOriginal(r,p){
  if(p.fps!==undefined||(await dbAll('versions')).some(v=>v.pid===r.pid&&v.keep))return;
  await keepVersion({...r,name:r.name+' (before 0.10)',keep:true})
 }
+let firstVisit=false;
 async function firstProject(){
  let read=async()=>{
   try{let pid=localStorage.getItem('amadal-last'),r=pid&&await dbGet('projects',pid);if(r){let p=JSON.parse(r.data);validate(p);await keepOriginal(r,p).catch(()=>{});fileHandle=r.handle||null;return p}}catch{}
   // First start of this version: take over the project the old version kept, and leave that copy untouched.
   try{let p=JSON.parse(localStorage.getItem(cacheKey));validate(p);return p}catch{}
  };
- P=await read();if(!P)example();
+ P=await read();if(!P){P=project();firstVisit=true}
  P.pid??=uid();await claim(P.pid)
 }
 
