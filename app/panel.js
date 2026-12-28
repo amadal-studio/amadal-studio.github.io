@@ -346,7 +346,7 @@ $('inspector').onclick=e=>{
  if(d.pathEdit)return chooseTool('p');
  if(d.separate){
   if(assets.get(c.file)?.sound===false)return say('No audio track');
-  pause();remember();let a=splitSound(c);chooseGroup([c,a],c.id);refresh();return
+  chooseGroup([c]);return toggleLink()
  }
  if(d.mask){
   if(d.mask==='draw')return chooseTool('mask');
@@ -397,7 +397,7 @@ function lanePaths(c){
 }
 function trackTops(){
  let y=RULER;
- return P.tracks.map(r=>{let at=y,c=laneClip(r);y+=TRACK+(c?lanePaths(c).length*LANE:0);return at})
+ return P.tracks.map(r=>{let at=y,c=laneClip(r);y+=trackH(r)+(c?lanePaths(c).length*LANE:0);return at})
 }
 function laneRows(r){
  let c=laneClip(r);if(!c)return '';

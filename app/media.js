@@ -152,7 +152,7 @@ async function runStrips(){
   let a=stripQueue[0];
   try{
    let saved=await dbGet('cache',a.key);
-   if(saved){a.strip={peaks:saved.peaks,step:saved.step,sheet:saved.sheet&&await createImageBitmap(saved.sheet)}}
+   if(saved&&(saved.peaks||saved.v===2||a.sound===false)){a.strip={peaks:saved.peaks,step:saved.step,sheet:saved.sheet&&await createImageBitmap(saved.sheet)}}
    else a.strip=await makeStrip(a)
   }catch{a.strip={}}
   stripQueue.shift();paintStrips()
@@ -161,22 +161,23 @@ async function runStrips(){
 }
 const idle=async()=>{while(playing||rendering)await new Promise(r=>setTimeout(r,400))};
 async function makeStrip(a){
- let M=await mediaLib(),input=await openMedia(a.file),strip={},record={key:a.key};
+ let M=await mediaLib(),input=await openMedia(a.file),strip={},record={key:a.key,v:2};a.strip=strip;
  try{
   let video=a.kind==='video'&&await input.getPrimaryVideoTrack(),sound=a.sound!==false&&await input.getPrimaryAudioTrack();
-  if(video&&await video.canDecode()){
+  // A picture this browser cannot decode must not cost the clip its waveform.
+  if(video)try{if(await video.canDecode()){
    let n=Math.min(40,Math.max(1,Math.ceil(a.len/2))),h=36,sheet=new OffscreenCanvas(THUMB*n,h),g2=sheet.getContext('2d'),i=0;
    for await(let q of new M.CanvasSink(video,{width:THUMB,height:h,fit:'cover',poolSize:1}).canvasesAtTimestamps(Array.from({length:n},(_,i)=>i*a.len/n))){await idle();if(q)g2.drawImage(q.canvas,i*THUMB,0);i++}
-   record.step=strip.step=a.len/n;record.sheet=await sheet.convertToBlob({type:'image/jpeg',quality:.7});strip.sheet=await createImageBitmap(record.sheet)
-  }
+   record.step=strip.step=a.len/n;record.sheet=await sheet.convertToBlob({type:'image/jpeg',quality:.7});strip.sheet=await createImageBitmap(record.sheet);paintStrips()
+  }}catch{}
   if(sound&&await sound.canDecode()){
-   let peaks=new Uint8Array(Math.ceil(a.len*PEAKS)+1),n=0;
+   let peaks=strip.peaks=new Uint8Array(Math.ceil(a.len*PEAKS)+1),n=0;
    for await(let {buffer,timestamp} of new M.AudioBufferSink(sound).buffers()){
     let d=buffer.getChannelData(0),sr=buffer.sampleRate;
     for(let i=0;i<d.length;i+=3){let j=Math.floor((timestamp+i/sr)*PEAKS),v=Math.min(255,Math.abs(d[i])*255);if(j>=0&&v>peaks[j])peaks[j]=v}
-    if(++n%200===0)await idle()
+    if(++n%200===0){await idle();paintStrips()}
    }
-   record.peaks=strip.peaks=peaks
+   record.peaks=peaks
   }
  }finally{input.dispose?.()}
  dbPut('cache',record).catch(()=>{});return strip
@@ -188,14 +189,14 @@ function paintStrips(){
   let c=P.clips.find(a=>a.id===el.dataset.strip),a=assets.get(c?.file);if(!a||a.kind==='image')continue;
   if(!a.strip){wantStrip(a);continue}
   let x0=NAMES+c.start*px,l=Math.max(0,left-x0),r=Math.min(c.len*px,left+view.clientWidth-x0),w=Math.ceil(r-l);if(w<2)continue;
-  el.width=w;el.height=32;el.style.left=l+'px';el.style.width=w+'px';
+  let H=trackH(track(c))-7,tw=Math.round(THUMB*H/32);el.width=w;el.height=H;el.style.left=l+'px';el.style.width=w+'px';
   let q=el.getContext('2d'),steady=!c.keys.rate?.length,source=x=>steady?c.offset+(x+l)/px*c.rate/100:rateTime(c,(x+l)/px);
   if(c.kind==='video'&&a.strip.sheet){
-   let count=a.strip.sheet.width/THUMB,first=Math.floor(l/THUMB)*THUMB-l;
-   for(let x=first;x<w;x+=THUMB){let i=clamp(Math.floor(source(x+THUMB/2)/a.strip.step),0,count-1);q.drawImage(a.strip.sheet,i*THUMB,0,THUMB,36,x,0,THUMB,32)}
+   let count=a.strip.sheet.width/THUMB,first=Math.floor(l/tw)*tw-l;
+   for(let x=first;x<w;x+=tw){let i=clamp(Math.floor(source(x+tw/2)/a.strip.step),0,count-1);q.drawImage(a.strip.sheet,i*THUMB,0,THUMB,36,x,0,tw,H)}
   }else if(c.kind==='audio'&&a.strip.peaks){
    q.fillStyle='#8ff0d8';
-   for(let x=0;x<w;x++){let i=Math.floor(source(x)*PEAKS),j=Math.max(i+1,Math.floor(source(x+1)*PEAKS)),m=0;for(let k=i;k<j;k++)m=Math.max(m,a.strip.peaks[k]||0);let h=Math.max(1,m/255*28);q.fillRect(x,16-h/2,1,h)}
+   for(let x=0;x<w;x++){let i=Math.floor(source(x)*PEAKS),j=Math.max(i+1,Math.floor(source(x+1)*PEAKS)),m=0;for(let k=i;k<j;k++)m=Math.max(m,a.strip.peaks[k]||0);let h=Math.max(1,m/255*(H-4));q.fillRect(x,(H-h)/2,1,h)}
   }
  }
 }
