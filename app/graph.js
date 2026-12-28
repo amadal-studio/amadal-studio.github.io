@@ -46,16 +46,60 @@ function curvePoints(p,l,r){
  if(r>last[0]+p.zero)out.push([[last[0]+p.zero,last[1]*p.unit,0],[r,last[1]*p.unit,0]]);
  return out
 }
+// Keep a single compact row; exact numeric editing is a secondary view.
+let numericKey=null;
+const graphIcons={
+ easy:'M3 19C14 19 10 5 21 5',
+ in:'M3 19Q12 5 21 5',
+ out:'M3 19Q15 19 21 5',
+ linear:'M3 19L21 5',hold:'M3 19H15V5H21',
+ auto:'M3 18C11 18 13 6 21 6M3 13L21 11M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+ values:'M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21M10 4V8M16 10V14M8 16V20',
+ back:'M20 12H4M10 6L4 12L10 18',
+ del:'M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17',
+ link:'M10 14L14 10M9 11L6 14A3 3 0 0 0 10 18L13 15M11 9L14 6A3 3 0 0 1 18 10L15 13',
+ unlink:'M8 12L5 15A3 3 0 0 0 9 19L12 16M12 8L15 5A3 3 0 0 1 19 9L16 12M4 4L20 20',
+ plus:'M5 12H19M12 5V19',minus:'M5 12H19',
+ keys:'M3 6V18M21 6V18M7 12L12 7L17 12L12 17Z',
+ fit:'M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14'
+};
+const graphButton=(icon,attr,label)=>'<button type="button" '+attr+' title="'+esc(label)+'" aria-label="'+esc(label)+'"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+graphIcons[icon]+'"/></svg></button>';
+const compactGraphStyle=document.createElement('style');
+compactGraphStyle.textContent=`
+#graphBar{box-sizing:border-box;height:36px;min-height:36px;flex:0 0 36px;gap:3px;padding:3px 6px;overflow-y:hidden;scrollbar-width:thin;align-items:center}
+#graphBar button{display:grid;place-items:center;padding:0;width:27px;height:26px;border-radius:5px;background:transparent;color:#aebfd1}
+#graphBar button:hover,#graphBar button:focus-visible{background:#293c50;color:#91e7ff}
+#graphBar button[data-keys]:hover{color:#ff918d;background:#47262d}
+#graphBar .gSep{width:1px;height:15px;background:#354353;margin:0 3px;flex:none}
+#graphBar label{display:flex;gap:4px;align-items:center}
+#graphBar input{width:72px}
+#graphBar button svg{pointer-events:none}
+#graphBar button[data-ease]{color:#a7d6e5}
+#graphBar button[data-values]{color:#ffce78}
+#graphBar button[data-values]:first-child{margin-right:2px}
+#graphBar .grow{flex:1;min-width:0}
+`;
+document.head.append(compactGraphStyle);
 function graphBarUI(p){
- let c=selected(),list=selectedKeys(c).filter(a=>a.p.path===graphPath),a=p?.keys[p.k],one=list.length===1&&selectedKeys(c).length===1,i=one?a.indexOf(list[0].k):-1,both=i>0&&i<a.length-1,html='';
- if(list.length)html=(one?keyFields(p,list[0].k):'<small>'+list.length+' keys</small>')+easeButtons()+(both?'<button data-link title="Alt-drag a handle does the same">'+(linked(a,i)?'Separate handles':'Link handles')+'</button>':'')+'<button data-keys=del>Delete</button>';
- else html='<small>'+(p?'Select a key to shape it. Double-click the curve to add a key.':'')+'</small>';
- $('graphBar').innerHTML=html+'<span class=grow></span><button data-zoom=in title="Zoom time (wheel)">＋</button><button data-zoom=out>−</button><button data-zoom=keys title="Zoom to the keys">Keys</button><button data-zoom=fit title="Show the whole clip">Fit</button>'
+ let c=selected(),all=selectedKeys(c),list=all.filter(q=>q.p.path===graphPath),a=p?.keys[p.k],one=list.length===1&&all.length===1,i=one?a.indexOf(list[0].k):-1,both=i>0&&i<a.length-1;
+ let bar=$('graphBar'),html='',sep='<span class="gSep"></span>';
+ if(!one||numericKey!==list[0].k)numericKey=null;
+ if(numericKey){
+  bar.innerHTML=graphButton('back','data-values','Back to curves')+keyFields(p,numericKey);
+  return
+ }
+ if(list.length){
+  html=Object.entries(KEY_EASES).map(([k,v])=>graphButton(k,'data-ease="'+k+'"',v+({easy:' (F9)',in:' (Shift+F9)',out:' (Ctrl+F9)'}[k]||''))).join('')+sep;
+  if(both)html+=graphButton(linked(a,i)?'unlink':'link','data-link',linked(a,i)?'Separate handles':'Link handles');
+  if(one)html+=graphButton('values','data-values','Time / Frame / Value');
+  html+=graphButton('del','data-keys=del','Delete selected keys')
+ }
+ bar.innerHTML=html+'<span class=grow></span>'+graphButton('plus','data-zoom=in','Zoom in')+graphButton('minus','data-zoom=out','Zoom out')+graphButton('keys','data-zoom=keys','Zoom to keys')+graphButton('fit','data-zoom=fit','Fit clip')
 }
 function drawGraph(){
  let svg=$('plot'),p=graphProp(),c=selected(),W=svg.clientWidth,H=svg.clientHeight,keyed=c&&!track(c).lock?keyedPaths(c):[];
  $('graphList').innerHTML=keyed.map(k=>'<div class="gRow'+(k===graphPath?' on':'')+'"><button class=swatch data-with="'+k+'" style="--c:'+inkOf(k)+'" title="Show with the selected property">'+(k===graphPath||graphWith.has(k)?'●':'○')+'</button><button data-path="'+k+'" title="'+esc(propTitle(propOf(c,k)))+'">'+esc(propTitle(propOf(c,k)))+'</button></div>').join('')||'<small>'+(c?'Click ∿ next to a property to animate it. Its curve appears here.':'Select a clip.')+'</small>';
- if(document.activeElement?.closest?.('#graphBar')==null)graphBarUI(p);
+ if(!document.activeElement?.matches?.('#graphBar input'))graphBarUI(p);
  if(!p||!W){svg.innerHTML='';graphBox=null;return}
  let a=p.keys[p.k],speed=graphView==='speed',at=k=>k[0]+p.zero,column=speed?2:1;
  let [l,r]=graphTime||[Math.min(0,at(a[0])),Math.max(c.len,at(a.at(-1)))];if(r-l<1e-6)r=l+1;
@@ -77,7 +121,7 @@ function drawGraph(){
  let path=(parts,lo,hi)=>parts.map(q=>{let on=false;return q.map(s=>{if(s[column]==null){on=false;return ''}let cmd=on?'L':'M';on=true;return cmd+X(s[0]).toFixed(1)+' '+Y(s[column],lo,hi).toFixed(1)}).join('')}).join('');
  html+='<g clip-path="url(#plotClip)">';
  for(let o of others){let [lo,hi]=o.same?[box.lo,box.hi]:bounds(o.pts);html+='<path class=other style="stroke:'+inkOf(o.k)+'" d="'+path(o.pts,lo,hi)+'"/>'}
- let d=path(main);html+='<path class=curve style="stroke:'+inkOf(graphPath)+'" d="'+d+'"/><path class=hit d="'+d+'"/></g><text class=title x="'+(box.L+6)+'" y="'+(box.T+14)+'">'+esc(propTitle(p))+(speed?' speed':'')+unitName(p)+(others.some(o=>!o.same)?' · dashed curves use their own scale':'')+'</text>';
+ let d=path(main);html+='<path class=curve style="stroke:'+inkOf(graphPath)+'" d="'+d+'"/><path class=hit d="'+d+'"/></g>';
  html+='<line id=graphNow class=now y1=0 y2="'+(H-box.B)+'"/><line id=graphHit class=nowHit y1=0 y2="'+(H-box.B)+'"/><path id=graphHead class=nowHead d="M-6 0H6V7L0 13L-6 7Z"/>';
  // Handles of the selected keys, on both sides.
  a.forEach((k,i)=>{
@@ -176,6 +220,8 @@ $('plot').addEventListener('wheel',e=>{
 function zoomGraph(k,z){let b=graphBox;graphTime=(b.r-b.l)*k<3/fps()?[b.l,b.r]:[z-(z-b.l)*k,z+(b.r-z)*k]}
 $('graphBar').onclick=e=>{
  let b=e.target.closest('button'),d=b?.dataset,p=graphProp();if(!d||!p)return;let a=p.keys[p.k],c=p.c;
+ if(d.values!==undefined){numericKey=numericKey?null:selectedKeys(c)[0]?.k;graphBarUI(p);return}
+ b.blur();
  if(d.ease)return easeKeys(d.ease);
  if(d.keys==='del')return deleteKeys();
  if(d.link!==undefined){
@@ -190,5 +236,5 @@ $('graphBar').onclick=e=>{
  graphBox=null;drawGraph()
 };
 $('graphBar').onchange=e=>{let k=e.target.dataset.kt,v=+e.target.value;if(k&&e.target.value!==''&&Number.isFinite(v)){e.target.blur();editKeys(k,v)}};
-$('graphBar').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')e.target.blur()};
+$('graphBar').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')e.target.blur();if(e.key==='Escape'&&numericKey){numericKey=null;graphBarUI(graphProp())}};
 new ResizeObserver(()=>{if(graphOpen&&P)drawGraph()}).observe($('plot'));
