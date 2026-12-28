@@ -1,6 +1,6 @@
 'use strict';
 // Projects live in IndexedDB on this device. Project files (.amadal) are separate, explicit copies.
-const APP_VERSION='0.10.1';
+const APP_VERSION='0.10.2';
 let dbReady=null;
 function openDb(){
  return dbReady??=new Promise((ok,fail)=>{
@@ -139,6 +139,20 @@ async function saveHere(){
 }
 $('save').title='Save on this device (Ctrl+S) • Save as file (Ctrl+Shift+S)';
 $('save').onclick=saveHere;
+// Some embedded browsers deliver a native copy command without a keydown.
+let copiedAt=-Infinity;
+function saveWithCopy(e,native){
+ let el=e.target?.matches?e.target:document.activeElement;
+ if(!P||rendering||e.shiftKey||e.altKey||e.repeat||el?.isContentEditable||el?.matches?.('textarea,select,input:not([type=range]):not([type=checkbox])')||document.querySelector('dialog[open]'))return;
+ if(native&&performance.now()-copiedAt<300)return;
+ copiedAt=performance.now();
+ if(native&&!window.getSelection()?.toString()){
+  if(selectedKeys().length)copyKeys();else if(group().length){keyClipboard=null;clipboardEdit('c')}
+ }
+ saveHere()
+}
+window.addEventListener('copy',e=>saveWithCopy(e,true),true);
+window.addEventListener('keyup',e=>{if((e.ctrlKey||e.metaKey)&&(e.code==='KeyC'||e.key.toLowerCase()==='c'))saveWithCopy(e,true)},true);
 window.addEventListener('keydown',e=>{
  if(!P||rendering||!(e.ctrlKey||e.metaKey)||e.altKey||$('modal').open)return;
  let k=e.key.toLowerCase();
@@ -147,10 +161,7 @@ window.addEventListener('keydown',e=>{
   if(e.shiftKey)return saveProject(true);
   if(e.target.matches?.('input,textarea,[contenteditable=true]'))e.target.blur();
   saveHere()
- }else if((k==='c'||e.code==='KeyC')&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable&&!e.target.matches?.('input,textarea,select')&&!document.querySelector('dialog[open]')){
-  // Keep native, clip and keyframe copying intact.
-  saveHere()
- }
+ }else if(k==='c'||e.code==='KeyC')saveWithCopy(e,false)
 },true);
 
 /* ---------- projects and storage panel ---------- */
@@ -271,6 +282,56 @@ $('cacheArabic').onclick=async()=>{
  }finally{$('cacheArabic').disabled=false}
 };
 
+// A single-file backup for browsers without folder access. Media stays in Blob parts.
+async function portableBackup(page,files,video,label){
+ let chunks=[],entries=[];
+ function add(blob,name,kind){entries.push({name,kind,size:blob.size,type:blob.type});chunks.push(blob)}
+ for(let f of files)add(f,f.name,'media');
+ for(let family of projectFaces(page)){
+  let [dir,...names]=studioFaces.get(family);
+  for(let n of [...names,'OFL.txt'])add(await getTypeface(dir,n),dir+'/'+n,'font')
+ }
+ if(video)add(video.file,video.name,'render');
+ let header=new Blob([JSON.stringify({format:'AmadalArchive1',page,entries})]);
+ if(header.size>64000000)throw Error('Project metadata is too large');
+ let length=new ArrayBuffer(4);new DataView(length).setUint32(0,header.size);
+ download(new Blob([length,header,...chunks],{type:'application/octet-stream'}),label+'.amadalpack');
+ packMsg('Archive download started · '+files.length+' media files'+(video?' and render':''))
+}
+async function openPortable(file){
+ let n=new DataView(await file.slice(0,4).arrayBuffer()).getUint32(0);
+ if(!n||n>64000000||n+4>file.size)throw Error('Bad archive header');
+ let {format,page,entries}=JSON.parse(await file.slice(4,4+n).text());
+ if(format!=='AmadalArchive1'||!Array.isArray(entries))throw Error('Unknown archive');
+ validate(page);let offset=n+4,media=[],fonts=[],movie;
+ for(let row of entries){
+  if(!Number.isSafeInteger(row.size)||row.size<0||row.size>file.size-offset)throw Error('Incomplete archive');
+  let b=file.slice(offset,offset+row.size,row.type);offset+=row.size;
+  if(row.kind==='media'&&/^(image|video|audio)\//.test(b.type))media.push(new File([b],row.name,{type:b.type}));
+  if(row.kind==='font'&&[...studioFaces.values()].some(([d,...names])=>[...names,'OFL.txt'].some(n=>d+'/'+n===row.name)))fonts.push([row.name,b]);
+  if(row.kind==='render'&&/^video\/(mp4|webm)$/.test(b.type))movie=b
+ }
+ if(offset!==file.size)throw Error('Bad archive length');
+ for(let [name,b] of fonts)faceBytes.set('arabic-v1/'+name,b);
+ for(let f of media){let a=await loadAsset(f);await keepReference(a,null)}
+ page.pid=uid();page.name+=' (archive)';$('projectsPanel').close();
+ if(await openProject(page)){
+  await flush();say('Archive opened as a local copy');
+  if(movie&&confirm('Download the archived render too?'))download(movie,fileName()+(movie.type==='video/mp4'?'.mp4':'.webm'))
+ }
+}
+const archiveInput=document.createElement('input');archiveInput.type='file';archiveInput.accept='.amadalpack';
+archiveInput.onchange=async()=>{
+ let f=archiveInput.files[0];archiveInput.value='';if(!f)return;
+ packingClient=true;packMsg('Opening archive…');
+ try{await openPortable(f)}catch(e){packMsg('Cannot open this archive · '+e.message)}finally{packingClient=false}
+};
+$('unpackClient').insertAdjacentHTML('afterend','<button id="unpackFile">Open .amadalpack</button>');
+$('unpackFile').onclick=()=>archiveInput.click();
+if(!window.showDirectoryPicker){
+ $('unpackClient').hidden=true;$('packClient').textContent='Download archive';
+ packMsg('One .amadalpack file with your project and media. Keep it to edit again.')
+}
 async function archiveWrite(dir,name,blob){
  let handle=await dir.getFileHandle(name,{create:true}),writer=await handle.createWritable();
  try{await blob.stream().pipeTo(writer)}catch(err){await writer.abort().catch(()=>{});throw err}
@@ -278,13 +339,14 @@ async function archiveWrite(dir,name,blob){
 }
 const packMsg=text=>$('packState').textContent=text;
 async function archiveClient(){
- if(!window.showDirectoryPicker)return packMsg('Use Chrome or Edge on desktop to archive a folder.');
+
  let page=structuredClone(P),keys=[...new Set([...(page.media||[]).map(a=>a.key),...usedKeys()])];
  if([page,...page.tabs].some(s=>s.clips.some(c=>c.offline)))return packMsg('Relink offline clips before archiving.');
  let files=keys.map(key=>assets.get(key)?.file),lost=keys.filter((k,i)=>!files[i]);
  if(lost.length)return packMsg('Relink '+lost.length+' missing media file(s) first · '+lost[0].split('|')[0]);
  let label=fileName().slice(0,65)+' - '+new Date().toISOString().slice(0,10)+' - '+uid().slice(0,8);
  let video=typeof finished!=='undefined'&&finished&&finished.owner===P.pid&&finished.signature===JSON.stringify(P)?finished:null;
+ if(!window.showDirectoryPicker)return portableBackup(page,files,video,label);
  let parent=await showDirectoryPicker({mode:'readwrite',id:'amadal-clients'});
  try{await parent.getDirectoryHandle(label);throw Error('Folder exists. Please try again.')}catch(e){if(e.name!=='NotFoundError')throw e}
  let folder=await parent.getDirectoryHandle(label,{create:true});
