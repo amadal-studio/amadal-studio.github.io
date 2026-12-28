@@ -46,6 +46,12 @@ main{grid-template-columns:clamp(270px,21vw,340px) minmax(215px,1fr) clamp(336px
 #fxResults small{display:inline-block;color:#75d9ef;width:25px}
 @media(max-width:1060px){main{grid-template-columns:208px minmax(184px,1fr) 325px}#binTabs button{font-size:11px;flex:1 1 auto}#binTabs button:last-child{max-width:78px}#library{padding:0 6px}#zoom{width:64px}#items{top:174px}}
 .ioBand{position:absolute;bottom:0;height:5px;background:#5bcbd9aa;border-inline:2px solid #a2f6ff;pointer-events:none}.ruler .cue{position:absolute;bottom:1px;background:#ffc768;clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%);width:11px;height:13px;padding:0;border-radius:1px;z-index:2}#marksPanel{background:#191f29;color:white;border:1px solid #39485b;border-radius:10px;padding:14px;width:min(400px,95vw);max-height:55vh;box-shadow:0 10px 40px #0009}#markerRows .row{margin-top:6px}#markerRows input{flex:1;min-width:0}#markerRows button:first-child{font-family:monospace;color:#ffc768}#viewer footer{flex-wrap:wrap;gap:4px}#viewer footer button{padding:5px 7px}.name{gap:3px;padding:0 5px}#assets:empty:before{content:'Import files, then drag to timeline or add at playhead.';display:block;color:#98a7bb;font-size:12px;margin-bottom:9px}.sourceRow{background:#1c2330;border:1px solid #313c4c;border-radius:7px;padding:8px;margin-bottom:6px;cursor:grab}.sourceRow:hover{border-color:#599caf}.sourceInfo,.sourceActions{display:flex;align-items:center;gap:5px}.sourceInfo span{font-weight:600}.sourceRow small{display:block;margin:4px 0 7px}.sourceRow .sourceActions button{width:auto!important;flex:1;justify-content:center;padding:5px 4px;font-size:11px;margin:0!important;white-space:nowrap}.sourceActions button:first-child{color:#82dff3;background:#203f50}.clip.audio{color:#baf8e9}.track.soundLane{background:#111f23}.track.soundLane .name{background:#152c30;color:#6bdac7}.track.pictureLane .name{color:#8cccff}.track.firstSound{box-shadow:inset 0 2px #4e9a9c}.clip.nest,.clip.subseq{background:#385238;border-color:#75bd70;color:#dcffd6}.clip.audio.subseq{background:#205649;border-color:#79c990}.tools button,.tools label{flex-shrink:0}.tools #seqs{min-width:96px;max-width:146px}.tools #zoom{min-width:60px}.tools{gap:5px}#layer{color:#8cccff}#audioLane{color:#6bdac7}#nestSeq:not(:disabled){color:#abeb96}
+/* 0.10.3: linked clips, In to Out range, track heights */
+.ioBand{top:0;bottom:0;height:auto;background:#5bcbd933;z-index:1}.ioBand i,.ioBand b{position:absolute;top:0;bottom:0;pointer-events:auto;cursor:ew-resize}.ioBand i{width:12px}.ioBand i:after{content:'';position:absolute;inset:0;background:#8eeaf8}.ioBand i:hover:after{background:#fff}.ioBand i:first-child{left:0}.ioBand i:last-child{right:0}.ioBand i:first-child:after{clip-path:polygon(0 0,100% 0,34% 26%,34% 74%,100% 100%,0 100%)}.ioBand i:last-child:after{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,66% 74%,66% 26%)}.ioBand b{left:calc(50% - 13px);width:26px;cursor:grab;background:repeating-linear-gradient(90deg,#c9f7ff 0 1px,transparent 1px 4px) center/13px 9px no-repeat}
+#ioShade{position:absolute;top:25px;bottom:0;background:#a9ecff1f;border-inline:1px solid #8eeaf8aa;pointer-events:none;z-index:1}
+.ruler .name button{font:bold 13px Consolas,monospace;padding:1px 6px}
+.track{height:var(--h)}.track>.clip{height:calc(var(--h) - 7px)}.track>.cut{height:calc(var(--h) - 11px)}.track.slim>.clip{padding-block:0;line-height:16px}.track.slim .name button{padding-block:0}
+.track .tall{position:absolute;left:0;right:0;bottom:0;height:6px;cursor:row-resize;touch-action:none}.track .tall:hover{background:#72d6ed}
 /* 0.9: effect stack, layer lanes, graph editor */
 #saveState{color:#8fb7a6;white-space:nowrap}#saveState.bad{color:#ffb199}#offline{color:#7ddcf0;white-space:nowrap}@media(max-width:1380px){#offline{display:none}}
 #autoKey.on{background:#6d2630;color:#ffd3cd;border-color:#b5505a}
@@ -110,7 +116,7 @@ main{position:relative}.sizer{position:absolute;z-index:20;touch-action:none}.si
 <div class="row srcTools"><small>Drag to timeline:</small><button draggable=true data-take=both>⠿ Video + audio</button><button draggable=true data-take=video>⠿ Video</button><button draggable=true data-take=audio>⠿ Audio</button></div></section>
 <div id=viewer><div class=row><small class=grow id=info></small><button id=stagger title="Start one animation after another across the selected layers">Stagger</button><button id=alignMenu popovertarget=alignPanel title="Align, distribute and guides">Align &amp; guides ▾</button><small id=status></small></div><div id=board><canvas width=1920 height=1080></canvas></div><input id=scrub type=range min=0 step=.001 value=0><footer><button id=setIn>I</button><button id=setOut>O</button><button id=clearIO title="Clear In and Out">×</button><button id=repeatIO>↻ Loop</button><button id=home>⏮</button><button id=prev>‹</button><button id=play class=blue>▶</button><button id=next>›</button><input id=clock aria-label="Playhead time" title="Playhead time. Type m:ss:frames, seconds, or +10 frames" autocomplete=off><small id=total></small><button id=markAdd title="Add marker (M)">＋ M</button><button id=markList popovertarget=marksPanel>Markers</button><select id=quality title="Preview quality. Export is always full quality."><option value="1">Full</option><option value="0.5">Half</option><option value="0.25">Quarter</option></select></footer></div></div>
 <aside id=inspector></aside>
-<div id=bottom><nav id=rail></nav><div class="tools row"><button id=parentSeq hidden title="Return to parent sequence">↰ Back</button><select id=seqs title="Active sequence"></select><button id=seqSet title="Sequence settings: size, frame rate, background" aria-label="Sequence settings">⚙</button><button id=variant title="Make another size of this sequence, such as 9:16">Resize…</button><button id=undo title="Undo">↶</button><button id=redo title="Redo">↷</button><button id="allClips" title="Select unlocked clips (Ctrl+A)">Select all</button><small id="selCount"></small><button id=nestSeq title="Nest selected clips in a sequence">Nest</button><button id=split>Split</button><button id=dup>Duplicate</button><button id=del>Delete</button><button id=ripple>Ripple</button><button id=layer title="Add video, image or text track">＋ V</button><button id=audioLane title="Add audio or voice-over track">＋ A</button><label><input id=snap type=checkbox checked>Snap</label><button id=autoKey aria-pressed=false title="Auto Key: changing a value adds a keyframe at the playhead">● Auto Key</button><button id=graphToggle aria-pressed=false title="Graph editor for the selected clip">Graph</button><div class=grow></div><button id=fitSeq title="Fit sequence (backslash)">Fit</button><small>−</small><input id=zoom type=range min=-100 max=100 value=38><small>＋</small></div><div id=lower><div id=tracks><div id=inner></div></div><div id=graph hidden><div id=graphSide><div class=row><button id=graphBack title="Close the graph (Esc)">← Back</button><button data-view=value class=on>Value</button><button data-view=speed>Speed</button></div><div id=graphList></div></div><div id=graphMain><div id=graphBar class=row></div><svg id=plot aria-label="Keyframe graph"></svg></div></div></div></div><div id=sizeL class=sizer title="Drag to resize, double-click to reset"></div><div id=sizeR class=sizer title="Drag to resize, double-click to reset"></div><div id=sizeB class=sizer title="Drag to resize, double-click to reset"></div></main>
+<div id=bottom><nav id=rail></nav><div class="tools row"><button id=parentSeq hidden title="Return to parent sequence">↰ Back</button><select id=seqs title="Active sequence"></select><button id=seqSet title="Sequence settings: size, frame rate, background" aria-label="Sequence settings">⚙</button><button id=variant title="Make another size of this sequence, such as 9:16">Resize…</button><button id=undo title="Undo">↶</button><button id=redo title="Redo">↷</button><button id="allClips" title="Select unlocked clips (Ctrl+A)">Select all</button><small id="selCount"></small><button id=nestSeq title="Nest selected clips in a sequence">Nest</button><button id=linkClips disabled>Unlink</button><button id=split>Split</button><button id=dup>Duplicate</button><button id=del>Delete</button><button id=ripple>Ripple</button><button id=layer title="Add video, image or text track">＋ V</button><button id=audioLane title="Add audio or voice-over track">＋ A</button><label><input id=snap type=checkbox checked>Snap</label><button id=autoKey aria-pressed=false title="Auto Key: changing a value adds a keyframe at the playhead">● Auto Key</button><button id=graphToggle aria-pressed=false title="Graph editor for the selected clip">Graph</button><div class=grow></div><button id=fitSeq title="Fit sequence (backslash)">Fit</button><small>−</small><input id=zoom type=range min=-100 max=100 value=38><small>＋</small></div><div id=lower><div id=tracks><div id=inner></div></div><div id=graph hidden><div id=graphSide><div class=row><button id=graphBack title="Close the graph (Esc)">← Back</button><button data-view=value class=on>Value</button><button data-view=speed>Speed</button></div><div id=graphList></div></div><div id=graphMain><div id=graphBar class=row></div><svg id=plot aria-label="Keyframe graph"></svg></div></div></div></div><div id=sizeL class=sizer title="Drag to resize, double-click to reset"></div><div id=sizeR class=sizer title="Drag to resize, double-click to reset"></div><div id=sizeB class=sizer title="Drag to resize, double-click to reset"></div></main>
 <div popover id=shapeMenu></div><div popover id=alignPanel class=pop><label>Align to <select id=alignTo><option value=frame>Frame</option><option value=selection>Selection</option></select></label><div id=alignGrid><button data-align=left title="Left" aria-label="Left"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M4 3V21M8 7H20V11H8ZM8 14H15V18H8Z"/></svg></button><button data-align=centre title="Centre horizontally" aria-label="Centre horizontally"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M12 3V21M5 7H19V11H5ZM8 14H16V18H8Z"/></svg></button><button data-align=right title="Right" aria-label="Right"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M20 3V21M4 7H16V11H4ZM9 14H16V18H9Z"/></svg></button><button data-align=top title="Top" aria-label="Top"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M3 4H21M7 8V20H11V8ZM14 8V15H18V8Z"/></svg></button><button data-align=middle title="Centre vertically" aria-label="Centre vertically"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M3 12H21M7 5V19H11V5ZM14 8V16H18V8Z"/></svg></button><button data-align=bottom title="Bottom" aria-label="Bottom"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M3 20H21M7 4V16H11V4ZM14 9V16H18V9Z"/></svg></button><button data-align=spreadX title="Distribute horizontally" aria-label="Distribute horizontally"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M3 3V21M21 3V21M9 7H15V17H9Z"/></svg></button><button data-align=spreadY title="Distribute vertically" aria-label="Distribute vertically"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M3 3H21M3 21H21M7 9V15H17V9Z"/></svg></button><button data-align=anchor title="Centre anchor point" aria-label="Centre anchor point"><svg viewBox="0 0 24 24" width=18 height=18><path fill=none stroke=currentColor stroke-width=1.7 d="M12 3V21M3 12H21M12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8"/></svg></button></div><label class=check><input type=checkbox data-guide=snap>Smart guides while dragging <small>(Ctrl turns off)</small></label><label class=check><input type=checkbox data-guide=safe>Action and title safe areas</label><label class=check><input type=checkbox data-guide=social>Social safe area for vertical video</label></div>
 <div popover=manual id=staggerPanel class=pop><b>Stagger selected layers</b><label>Animation<select id=sgAnim></select></label><div class=pair><label>Length (s)<input id=sgTime type=number min=.05 step=.05 value=.65></label><label>Order<select id=sgOrder><option value=forward>As listed</option><option value=reverse>Reverse</option></select></label></div><div class=pair><label>Spacing<select id=sgMode><option value=each>Fixed offset</option><option value=total>Total spread</option><option value=overlap>Overlap</option></select></label><label><span id=sgValueName>Between layers</span><span class=row><input id=sgValue type=number min=0 value=5><select id=sgUnit><option value=f>frames</option><option value=s>seconds</option></select></span></label></div><label class=check><input id=sgHead type=checkbox>Start at the playhead</label><div id=sgList></div><small id=sgNote></small><p class=row><button data-stag=preview>▶ Preview</button><span class=grow></span><button data-stag=cancel>Cancel</button><button class=blue data-stag=apply>Apply</button></p></div><input type=file hidden id=svgFile accept=".svg,image/svg+xml"><div popover id=marksPanel><div class=row><b class=grow>Sequence markers</b><button popovertarget=marksPanel>Close</button></div><div id=markerRows></div></div><dialog id=modal><h3>Export video</h3><p id=message></p><div id=exportOptions class=row><label>Range <select id=exportRange><option value=all>Entire sequence</option><option value=io>In to Out</option></select></label><label>Size <select id=exportScale><option value=1>Full</option><option value=0.5>Half</option></select></label><label>Quality <select id=exportRate><option value=6>Smaller file</option><option value=12 selected>High</option><option value=24>Very high</option></select></label></div><progress id=progress value=0 max=1></progress><p id=exportStatus role=status></p><p class=row><button id=cancel>Cancel</button><button id=exportTo>Choose location…</button><button class=blue id=start>Download directly</button></p></dialog>
 <dialog id=projectsPanel><div class=row><h3 class=grow>Projects on this device</h3><button data-act=close>Close</button></div><div id=projectRows></div><h4>PROJECT FILE</h4><p class=row><button data-act=saveas>Save as…</button><button data-act=copy>Download a copy</button><button data-act=restore>Restore an earlier version…</button></p><small>A project file keeps clips, keyframes and effects. It does not contain your videos, sounds or images.</small><div id=versionRows></div><h4>STORAGE</h4><p id=storageInfo></p><p class=row><button data-act=caches>Clear previews and proxies</button><button data-act=media>Forget stored media</button></p><h4>APP</h4><p id=appInfo></p><p class=row><button id=install hidden>Install app</button><button id=update hidden class=blue>Save and update</button></p></dialog>
@@ -133,7 +139,7 @@ function project(){return {version:1,name:'Untitled',w:1920,h:1080,fps:30,bg:nul
 function clip(kind,n,start,len,opts={}){return upgradeClip({id:uid(),kind,track:P.tracks[n].id,start,len,offset:0,x:50,y:50,scale:100,angle:0,opacity:100,volume:100,color:'#ffffff',text:'عنوان جديد',value:30000,size:96,motion:'None',keys:{},...opts})}
 function example(){P=project();P.name='193 days • Atlas';P.clips=[clip('art',3,0,12,{motion:'Push'}),clip('text',2,0,5,{text:'193 يوم ديال السفر',size:116,y:48,motion:'Rise'}),clip('text',2,5,7,{text:'ميزانية البداية',size:63,y:39,motion:'Rise',color:'#ffe6b9'}),clip('counter',1,5,7,{text:'MAD',size:125,y:53,motion:'Fade'})];id=P.clips[1].id}
 function remember(){undo.push(JSON.stringify(P));if(undo.length>65)undo.shift();redo=[]}
-function historyStep(a,b){if(!a.length)return;pause();b.push(JSON.stringify(P));let old=JSON.parse(a.pop());if(old.pid===P.pid)old.media=P.media;P=old;keySel.clear();refresh()}
+function historyStep(a,b){if(!a.length)return;pause();b.push(JSON.stringify(P));let old=JSON.parse(a.pop());if(old.pid===P.pid)old.media=P.media;let tall=new Map([P,...P.tabs||[]].flatMap(s=>s.tracks.map(r=>[r.id,r.h])));P=old;for(let s of [P,...P.tabs||[]])for(let r of s.tracks)if(tall.has(r.id))r.h=tall.get(r.id);keySel.clear();refresh()}
 function setStage(){
  [stageW,stageH]=[P.w,P.h];
  let q=rendering?exportScale:quality,w=even(stageW*q),h=even(stageH*q);
@@ -354,7 +360,7 @@ function group(){
  return P.clips.filter(c=>(c.id===id||marked.has(c.id))&&!track(c).lock)
 }
 function chooseGroup(rows,lead){
- keySel.clear();marked=new Set(rows.map(c=>c.id));id=marked.has(lead)?lead:rows.at(-1)?.id
+ keySel.clear();soloPick=null;marked=new Set(rows.map(c=>c.id));id=marked.has(lead)?lead:rows.at(-1)?.id
 }
 function paintGroup(){
  timeline();inspect();draw()
@@ -373,22 +379,24 @@ function boxMove(e){
  m.changed=true;
  let l=Math.max(105,Math.min(x,m.x)),r=Math.max(x,m.x),top=Math.min(y,m.y),bot=Math.max(y,m.y);
  let tops=trackTops(),found=P.clips.filter(c=>{let cy=tops[P.tracks.indexOf(track(c))]+3;
- return !track(c).lock&&cy<bot&&cy+32>top&&105+c.start*px<r&&105+(c.start+c.len)*px>l});
- chooseGroup([...new Set([...m.base,...found])]);timeline();
+ return !track(c).lock&&cy<bot&&cy+trackH(track(c))-7>top&&105+c.start*px<r&&105+(c.start+c.len)*px>l});
+ chooseGroup([...new Set([...m.base,...e.altKey?found:withPairs(found)])]);timeline();
  $('inner').insertAdjacentHTML('beforeend','<div class="marquee" style="left:'+l+'px;top:'+top+'px;width:'+(r-l)+'px;height:'+(bot-top)+'px"></div>')
 }
 function shiftGroup(d,e){
  let rows=drag.rows;
  d=Math.max(-Math.min(...rows.map(x=>x.start)),d);
  let row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.track'),dy=0;
+ // Only clips of the dragged kind change track: a picture can go up while its linked sound stays.
+ let same=rows.filter(a=>laneKind(a.c)===laneKind(drag.c));
  if(row){dy=P.tracks.findIndex(a=>a.id===row.dataset.r)-rows.find(a=>a.c===drag.c).i;
- if(rows.some(a=>!P.tracks[a.i+dy]||P.tracks[a.i+dy].lock||P.tracks[a.i+dy].type!==laneKind(a.c)))dy=0}
+ if(same.some(a=>!P.tracks[a.i+dy]||P.tracks[a.i+dy].lock||P.tracks[a.i+dy].type!==laneKind(a.c)))dy=0}
  if($('snap').checked){
  let anchors=[t,...P.clips.filter(c=>!marked.has(c.id)).flatMap(c=>[c.start,c.start+c.len])],best=7/px,fix=0;
  for(let edge of [drag.o.start,drag.o.start+drag.o.len])for(let a of anchors){let diff=a-edge-d;if(Math.abs(diff)<best){fix=diff;best=Math.abs(diff)}}
  d=Math.max(-Math.min(...rows.map(x=>x.start)),d+fix)
  }
- for(let a of rows){a.c.start=a.start+d;a.c.track=P.tracks[a.i+dy].id}
+ for(let a of rows){a.c.start=a.start+d;a.c.track=P.tracks[a.i+(same.includes(a)?dy:0)].id}
 }
 function batch(op,rows){
  if(op==='split')rows=rows.filter(c=>t>c.start+.01&&t<c.start+c.len-.01);
@@ -396,13 +404,13 @@ function batch(op,rows){
  remember();pause();
  if(op==='dup'){
  let start=Math.min(...rows.map(c=>c.start)),delta=Math.max(...rows.map(c=>c.start+c.len))-start;
- let copies=remapLinks(rows.map(c=>freshEffects({...structuredClone(c),id:uid(),start:c.start+delta})),rows);ownCopies(copies);
- P.clips.push(...copies);chooseGroup(copies);t=start+delta
+ let copies=remapLinks(rows.map(c=>freshEffects({...structuredClone(c),id:uid(),start:c.start+delta})),rows);ownCopies(rePair(copies));
+ P.clips.push(...copies);chooseGroup(copies,copies[rows.findIndex(c=>c.id===id)]?.id);t=start+delta
  }else if(op==='split'){
- let halves=rows.map(splitClip);
- P.clips.push(...halves);chooseGroup(halves)
+ let halves=rePair(rows.map(splitClip));
+ P.clips.push(...halves);chooseGroup(halves,halves[rows.findIndex(c=>c.id===id)]?.id)
  }else{
- releaseLinks(rows);P.clips=P.clips.filter(c=>!marked.has(c.id));
+ releaseLinks(rows);P.clips=P.clips.filter(c=>!rows.includes(c));
  if(op==='ripple')for(let c of P.clips){
  let total=0,until=0;
  for(let a of rows.filter(a=>a.track===c.track&&a.start+a.len<=c.start+.001).sort((a,b)=>a.start-b.start)){
@@ -423,7 +431,7 @@ let copiedClips=[];
 function clipboardEdit(action){
  pause();
  if(action!=='v'){
-  let rows=group();if(!rows.length)return;
+  let rows=withPairs(group());if(!rows.length)return;
   copiedClips=structuredClone(rows);
   if(action==='x')batch('del',rows);
   say(rows.length+(action==='x'?' cut':' copied'));return
@@ -431,7 +439,7 @@ function clipboardEdit(action){
  if(copiedClips.some(c=>c.ref&&cyclic(c.ref)))return say('Cannot paste a sequence into itself or a different project');if(!copiedClips.length)return say('Copy a clip first');
  remember();
  let delta=round(t)-Math.min(...copiedClips.map(c=>c.start));
- let rows=remapLinks(copiedClips.map(c=>freshEffects({...structuredClone(c),id:uid(),start:Math.max(0,c.start+delta)})),copiedClips);ownCopies(rows);
+ let rows=remapLinks(copiedClips.map(c=>freshEffects({...structuredClone(c),id:uid(),start:Math.max(0,c.start+delta)})),copiedClips);ownCopies(rePair(rows));
  for(let c of rows)if(c.link?.id&&![...P.clips,...rows].some(a=>a.id===c.link.id))delete c.link;
  let lanes=[...new Set(rows.map(c=>c.track))];
  if(lanes.some(k=>!P.tracks.some(r=>r.id===k&&!r.lock)||rows.some(c=>c.track===k&&P.clips.some(a=>a.track===k&&a.start<c.start+c.len-.001&&c.start<a.start+a.len-.001)))){
@@ -486,41 +494,42 @@ function rangeUI(){
  $('repeatIO').title='Loop preview  '+stamp(a)+' – '+stamp(b);
  $('setIn').className=P.inAt!=null?'on':'';$('setOut').className=P.outAt!=null?'on':'';
  $('setIn').title='Mark In (I)  '+stamp(a);$('setOut').title='Mark Out (O)  '+stamp(b);
- return ((P.inAt!=null||P.outAt!=null)&&b>a?'<div class=ioBand style="left:'+(105+a*px)+'px;width:'+((b-a)*px)+'px"></div>':'')+P.marks.map((m,i)=>m.at>end()?'':'<button class=cue data-cue="'+i+'" title="'+esc(m.name)+' · '+stamp(m.at)+'" style="left:'+(100+m.at*px)+'px"></button>').join('')
+ return rangeBar()+P.marks.map((m,i)=>m.at>end()?'':'<button class=cue data-cue="'+i+'" title="'+esc(m.name)+' · '+stamp(m.at)+'" style="left:'+(100+m.at*px)+'px"></button>').join('')
 }
 
 function timeline(){
 let activeRows=group();marked=new Set(activeRows.map(c=>c.id));
-$('nestSeq').disabled=activeRows.length<2;$('selCount').textContent=activeRows.length>1?activeRows.length+' selected':'';
+$('nestSeq').disabled=activeRows.length<2;$('selCount').textContent=activeRows.length>pairOf(activeRows[0]||{}).length?activeRows.length+' selected':'';linkUI();
 $('binName').textContent='Project: '+P.name;
 
 px=2**($('zoom').value/10-1)*8;let step=[1/fps(),2/fps(),5/fps(),10/fps(),.5,1,2,5,10,15,30,60,120,300,600,1200,1800,3600].find(s=>s*px>=62)||3600;
 let width=Math.max($('tracks').clientWidth,125+px*(end()+2));$('inner').style.width=width+'px';
 let start=Math.max(0,Math.floor($('tracks').scrollLeft/px/step)-1);
-let html='<div id=head></div><div class=ruler><div class=name>TIME</div>';for(let j=start;j<start+Math.ceil($('tracks').clientWidth/(px*step))+3&&j*step*px<width-125;j++)html+='<span class=tick style="left:'+(105+j*step*px)+'px">'+(step<1?stamp(j*step):fmt(j*step))+'</span>';
-html+=rangeUI()+'</div>';let from=$('tracks').scrollLeft/px-2,to=from+$('tracks').clientWidth/px+4;for(let r of P.tracks){html+='<div class="track '+(r.type==='A'?'soundLane'+(r.name==='A1'?' firstSound':''):'pictureLane')+'" data-r="'+r.id+'"><div class=name><button data-open="'+r.id+'" class="twirl'+(openTracks.has(r.id)?' open':'')+'" title="Show layer properties and keyframes">▸</button><b class=grow title="'+(r.type==='A'?'Audio / voice-over':'Video / image / text')+'">'+r.name+'</b><button data-m="'+r.id+'" class="'+(r.mute?'on':'')+'" title="Mute / hide">M</button><button title="Solo track" data-solo="'+r.id+'" class="'+(r.solo?'on':'')+'">S</button><button data-l="'+r.id+'" class="'+(r.lock?'on':'')+'" title="Lock">L</button></div>';
+let html='<div id=head></div><div class=ruler><div class=name><span class=grow></span><button data-range=i title="Mark In at the playhead (I)">{</button><button data-range=o title="Mark Out at the playhead (O)">}</button><button data-range=clear title="Clear In and Out (Ctrl+Shift+X)">×</button></div>';for(let j=start;j<start+Math.ceil($('tracks').clientWidth/(px*step))+3&&j*step*px<width-125;j++)html+='<span class=tick style="left:'+(105+j*step*px)+'px">'+(step<1?stamp(j*step):fmt(j*step))+'</span>';
+html+=rangeUI()+'</div>';let from=$('tracks').scrollLeft/px-2,to=from+$('tracks').clientWidth/px+4;for(let r of P.tracks){html+='<div class="track '+(r.type==='A'?'soundLane'+(r.name==='A1'?' firstSound':''):'pictureLane')+(trackH(r)<36?' slim':'')+'" style="--h:'+trackH(r)+'px" data-r="'+r.id+'"><div class=name><button data-open="'+r.id+'" class="twirl'+(openTracks.has(r.id)?' open':'')+'" title="Show layer properties and keyframes">▸</button><b class=grow title="'+(r.type==='A'?'Audio / voice-over':'Video / image / text')+'">'+r.name+'</b><button data-m="'+r.id+'" class="'+(r.mute?'on':'')+'" title="Mute / hide">M</button><button title="Solo track" data-solo="'+r.id+'" class="'+(r.solo?'on':'')+'">S</button><button data-l="'+r.id+'" class="'+(r.lock?'on':'')+'" title="Lock">L</button><i class=tall data-tall="'+r.id+'" title="Drag to change the track height • Shift: every '+(r.type==='A'?'audio':'video')+' track • double-click: large or normal"></i></div>';
 for(let c of P.clips)if(c.track===r.id&&(c.start<to&&c.start+c.len>from||c===drag?.c))html+='<div data-id="'+c.id+'" class="clip '+c.kind+(c.ref?' subseq':'')+(marked.has(c.id)?' sel':'')+'" style="left:'+(105+c.start*px)+'px;width:'+Math.max(4,c.len*px)+'px"><i data-edge=left style="left:0"></i>'+(c.file?'<canvas class=strip data-strip="'+c.id+'"></canvas>':'')+(c.fx.length?'<b class=fxTag title="'+esc(c.fx.map(f=>f.name).join(', '))+'">fx</b> ':'')+(c.kind==='audio'?'♫ A · ':c.kind==='video'?'▸ V · ':'')+esc(c.label||(c.kind==='text'?c.text:c.kind)) +clipKeyTimes(c).map(z=>'<span class=key data-time="'+z+'" style="left:'+z*px+'px">◆</span>').join('')+'<i data-edge=right style="right:0"></i></div>';html+=cutBars(r)+'</div>'+laneRows(r)}
-$('inner').innerHTML=html;paintStrips();if(graphOpen)drawGraph();$('head').style.left=105+px*t+'px';$('undo').disabled=!undo.length;$('redo').disabled=!redo.length
+$('inner').innerHTML=html+rangeShade();paintStrips();if(graphOpen)drawGraph();$('head').style.left=105+px*t+'px';$('undo').disabled=!undo.length;$('redo').disabled=!redo.length
 }
 $('tracks').onscroll=()=>{if(!drag)timeline()};
-$('inner').onpointerdown=e=>{if(cutDown(e)||headDown(e)||laneDown(e))return;keySel.clear();if(e.target.dataset.cue!=null){jumpTo(P.marks[e.target.dataset.cue].at);return}if(timelineTool(e))return;let {m,l,edge,time,solo}=e.target.dataset;if(solo){let r=P.tracks.find(a=>a.id===solo);remember();r.solo=!r.solo;refresh();return}if(m||l){remember();let a=P.tracks.find(r=>r.id===(m||l)),k=m?'mute':'lock';a[k]=!a[k];refresh();return}if(e.target.closest('.name'))return;
+$('inner').onpointerdown=e=>{if(barDown(e)||cutDown(e)||headDown(e)||laneDown(e))return;keySel.clear();if(e.target.dataset.cue!=null){jumpTo(P.marks[e.target.dataset.cue].at);return}if(timelineTool(e))return;let {m,l,edge,time,solo}=e.target.dataset;if(solo){let r=P.tracks.find(a=>a.id===solo);remember();r.solo=!r.solo;refresh();return}if(m||l){remember();let a=P.tracks.find(r=>r.id===(m||l)),k=m?'mute':'lock';a[k]=!a[k];refresh();return}if(e.target.closest('.name'))return;
 let el=e.target.closest('.clip');if(!el&&tool==='v'&&!e.target.closest('.ruler'))return boxStart(e);if(!el)return startScrub(e,$('tracks'),timelineTime);
 let c=P.clips.find(a=>a.id===el.dataset.id);if(track(c).lock)return;pause();
-if(e.shiftKey||e.ctrlKey||e.metaKey){lastTitlePress=null;let rows=group();chooseGroup(rows.includes(c)?rows.filter(a=>a!==c):rows.concat(c));paintGroup();return}
+if(e.shiftKey||e.ctrlKey||e.metaKey){lastTitlePress=null;let rows=group(),own=e.altKey?[c]:pairOf(c);chooseGroup(rows.includes(c)?rows.filter(a=>!own.includes(a)):[...new Set([...rows,...own])]);paintGroup();return}
 if(!edge&&time===undefined&&twice(e,c,'timeline'))return;
-let keep=!edge&&time===undefined&&marked.has(c.id)&&group().length>1;
-if(!keep)marked.clear();else lastTitlePress=null;id=c.id;if(time!==undefined)seek(c.start+Number(time));else if(!active(c))seek(c.start);drag={x:e.clientX,y:e.clientY,edge,c,o:structuredClone(c),rows:keep?group().map(c=>({c,start:c.start,i:P.tracks.indexOf(track(c))})):null};timeline();inspect();draw()
+let own=e.altKey?[c]:pairOf(c),keep=!e.altKey&&!edge&&time===undefined&&marked.has(c.id)&&group().some(a=>!own.includes(a));
+if(!keep)pickClip(c,e.altKey);else lastTitlePress=null;id=c.id;if(time!==undefined)seek(c.start+Number(time));else if(!active(c))seek(c.start);drag={x:e.clientX,y:e.clientY,edge,c,o:structuredClone(c),mates:own.filter(a=>a!==c).map(c=>({c,o:structuredClone(c)})),rows:!edge&&(keep||own.length>1)?group().map(c=>({c,start:c.start,i:P.tracks.indexOf(track(c))})):null};timeline();inspect();draw()
 };
 function point(e){let b=cv.getBoundingClientRect();return [(e.clientX-b.left)*stageW/b.width,(e.clientY-b.top)*stageH/b.height]}
 cv.onpointerdown=e=>{if(e.button)return;try{cv.setPointerCapture(e.pointerId)}catch{}if(canvasTool(e)||shapeDown(e))return;pause();let [x,y]=point(e),hit=[...hits].reverse().find(a=>!track(a.c).lock&&localPoint(a,x,y).every(n=>Math.abs(n)<=.5));if(!hit){if(!e.shiftKey){marked.clear();id=null;cutSel=null;inspect();timeline();draw()}return}let c=hit.c;cutSel=null;keySel.clear();if(e.shiftKey||e.ctrlKey||e.metaKey){let rows=group();chooseGroup(rows.includes(c)?rows.filter(a=>a!==c):rows.concat(c),c.id);paintGroup();return}let many=marked.has(c.id)&&group().length>1;if(!many)marked.clear();if(twice(e,c,'viewer'))return;id=c.id;let moving=many?group():[c];drag={c,pos:[x,y],moves:moving.filter(a=>!moving.some(b=>b!==a&&followsClip(a,b.id))).map(c=>({c,x:val(c,'x'),y:val(c,'y'),inv:parentMatrix(c)?.inverse()}))};snapPrepare(drag,moving);inspect();timeline();draw()};
-window.onpointermove=e=>{if(!P)return;if(scrub)return scrubMove(e);if(motionDrag)return motionMove(e);if(marquee)return boxMove(e);if(toolDrag)return toolMove(e);if(!drag)return;let {c,o,edge,pos}=drag;if(drag.rows&&!drag.changed&&Math.abs(e.clientX-drag.x)<3&&e.clientY===drag.y)return;if(pos){let [x,y]=point(e),dx=x-pos[0],dy=y-pos[1];if(!drag.changed&&Math.hypot(dx,dy)<3)return;if(e.shiftKey)if(Math.abs(dx)>Math.abs(dy))dy=0;else dx=0;[dx,dy]=snapMove(drag,dx,dy,e.ctrlKey||e.metaKey||!$('snap').checked);if(!drag.changed){remember();drag.changed=true}for(let a of drag.moves){let u=dx,v=dy;if(a.inv)[u,v]=[a.inv.a*dx+a.inv.c*dy,a.inv.b*dx+a.inv.d*dy];for(let [k,d,size] of [['x',u,stageW],['y',v,stageH]])if(Math.abs(d)>1e-6||a['moved'+k]){a['moved'+k]=true;writeProp(propOf(a.c,k),a[k]+d*100/size)}}timeline();draw();return}
+window.onpointermove=e=>{if(!P)return;if(bar)return barMove(e);if(scrub)return scrubMove(e);if(motionDrag)return motionMove(e);if(marquee)return boxMove(e);if(toolDrag)return toolMove(e);if(!drag)return;let {c,o,edge,pos}=drag;if(drag.rows&&!drag.changed&&Math.abs(e.clientX-drag.x)<3&&e.clientY===drag.y)return;if(pos){let [x,y]=point(e),dx=x-pos[0],dy=y-pos[1];if(!drag.changed&&Math.hypot(dx,dy)<3)return;if(e.shiftKey)if(Math.abs(dx)>Math.abs(dy))dy=0;else dx=0;[dx,dy]=snapMove(drag,dx,dy,e.ctrlKey||e.metaKey||!$('snap').checked);if(!drag.changed){remember();drag.changed=true}for(let a of drag.moves){let u=dx,v=dy;if(a.inv)[u,v]=[a.inv.a*dx+a.inv.c*dy,a.inv.b*dx+a.inv.d*dy];for(let [k,d,size] of [['x',u,stageW],['y',v,stageH]])if(Math.abs(d)>1e-6||a['moved'+k]){a['moved'+k]=true;writeProp(propOf(a.c,k),a[k]+d*100/size)}}timeline();draw();return}
 if(!drag.changed){remember();drag.changed=true;}
-{let d=round((e.clientX-drag.x)/px);if(edge==='right')c.len=clamp(o.len+d,tick(),c.limit?c.limit-c.offset:86400);
-else if(edge==='left'){d=clamp(d,Math.max(-o.start,-o.offset),o.len-tick());slice(c,o,d)}
+{let d=round((e.clientX-drag.x)/px);let all=[{c,o},...drag.mates||[]],least=Math.min(...all.map(a=>a.o.len))-tick();
+if(edge==='right'){d=clamp(d,-least,Math.min(...all.map(a=>(a.c.limit?a.c.limit-a.o.offset:86400)-a.o.len)));for(let a of all)a.c.len=a.o.len+d}
+else if(edge==='left'){d=clamp(d,Math.max(...all.flatMap(a=>[-a.o.start,-a.o.offset])),least);for(let a of all)slice(a.c,a.o,d)}
 else if(drag.rows)shiftGroup(d,e);else{let s=Math.max(0,o.start+d);if($('snap').checked){let v=[t,...P.clips.filter(a=>a!==c).flatMap(a=>[a.start,a.start+a.len,a.start-c.len,a.start+a.len-c.len])].find(x=>x>=0&&Math.abs(s-x)*px<7);s=v??s}c.start=s;let row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.track');if(row&&P.tracks.some(r=>r.id===row.dataset.r&&!r.lock&&r.type===laneKind(c)))c.track=row.dataset.r}}
 timeline();draw()};
-window.onpointerup=e=>{if(!P)return;if(scrub)return scrubEnd();if(motionDrag)return motionUp(e);if(marquee){let m=marquee;marquee=null;if(!m.changed){chooseGroup(m.base);seek((m.x-105)/px)}paintGroup();return}
-if(drag?.rows&&!drag.changed){chooseGroup([drag.c]);paintGroup()}
+window.onpointerup=e=>{if(!P)return;if(bar)return barUp();if(scrub)return scrubEnd();if(motionDrag)return motionUp(e);if(marquee){let m=marquee;marquee=null;if(!m.changed){chooseGroup(m.base);seek((m.x-105)/px)}paintGroup();return}
+if(drag?.rows&&!drag.changed){pickClip(drag.c);paintGroup()}
 toolUp();if(drag?.changed)refresh();drag=null};
 // Start clip c d seconds later than its original o. Keys and effects keep their place in time.
 function slice(c,o,d){c.start=o.start+d;c.offset=rateTime(o,d);c.len=o.len-d;c.keys=shiftKeys(o.keys,d);c.fx=structuredClone(o.fx);for(let f of c.fx)f.start-=d}
@@ -573,6 +582,7 @@ function nestSelection(){
   let c=clip(type==='A'?'audio':'nest',0,start,len,{track:r.id,ref:child.sid,label:child.sequence,onlyPart:!rows.some(a=>laneKind(a)!==type)});
   P.clips.push(c);result.push(c)
  }
+ if(result.length>1)result[0].pair=result[1].pair=uid();
  chooseGroup(result,result[0].id);t=start;refresh();jumpTo(start);say('Double-click to edit '+child.sequence)
 }
 function enterNest(c){
@@ -592,9 +602,9 @@ function cyclic(ref,seen=new Set()){
  return seq.clips.some(c=>c.ref&&cyclic(c.ref,new Set([...seen,ref])))
 }
 function add(c){remember();let free=P.tracks.filter(r=>r.type===laneKind(c)&&!r.lock&&!r.mute&&!P.clips.some(a=>a.track===r.id&&a.start<c.start+c.len&&a.start+a.len>c.start));c.track=((['audio','video','art','image'].includes(c.kind)?free.at(-1):free[0])||newTrack(laneKind(c))).id;P.clips.push(c);id=c.id;refresh()}
-function edit(op){let rows=group();if(rows.length>1)return batch(op,rows);let c=selected();if(!c||track(c).lock)return;if(op==='split'&&(t<=c.start+.01||t>=c.start+c.len-.01))return;remember();pause();
-if(op==='split'){let a=splitClip(c);P.clips.push(a);id=a.id}
-else if(op==='dup'){let a=freshEffects(structuredClone(c));a.id=uid();a.start+=a.len;ownCopies([a]);P.clips.push(a);id=a.id;t=a.start}
+function edit(op){let rows=withPairs(group());if(rows.length>1)return batch(op,rows);let c=selected();if(!c||track(c).lock)return;if(op==='split'&&(t<=c.start+.01||t>=c.start+c.len-.01))return;remember();pause();
+if(op==='split'){let [a]=rePair([splitClip(c)]);P.clips.push(a);id=a.id}
+else if(op==='dup'){let a=freshEffects(structuredClone(c));a.id=uid();a.start+=a.len;ownCopies(rePair([a]));P.clips.push(a);id=a.id;t=a.start}
 else{releaseLinks([c]);P.clips=P.clips.filter(a=>a!==c);if(op==='ripple')for(let a of P.clips)if(a.track===c.track&&a.start>=c.start+c.len-.001)a.start-=c.len;id=null}refresh()}
 for(let k of ['split','dup','del','ripple'])$(k).onclick=()=>edit(k);
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{let kind=b.dataset.add;if(kind==='text')return addTitle();if(kind==='chart')return add(clip('chart',0,t,5,{schema:2,fx:[],...newChart()}));add(clip(kind,0,t,4,{text:kind==='counter'?'MAD':'عنوان جديد',motion:['counter','text'].includes(kind)?'Rise':'None'}))});
@@ -650,7 +660,7 @@ function availableLane(at,len,preferred,type){
 function splitSound(c){
  let lane=availableLane(c.start,c.len,null,'A');
  let sound=clip('audio',0,c.start,c.len,{file:c.file,label:c.label,track:lane.id,limit:c.limit,offset:c.offset,rate:c.rate??100,volume:c.volume,keys:{volume:structuredClone(c.keys.volume||[]),rate:structuredClone(c.keys.rate||[])}});
- c.pictureOnly=true;P.clips.push(sound);return sound
+ c.pictureOnly=true;sound.pair=c.pair='p'+c.id;P.clips.push(sound);return sound
 }
 function insertMedia(key,part='both',at=t,lane,span){
  let a=assets.get(key);if(!a||rendering)return;
@@ -661,14 +671,17 @@ function insertMedia(key,part='both',at=t,lane,span){
  let kind=part==='audio'?'audio':a.kind;
  let [from,to]=span||[0,a.len],len=to-from,r=availableLane(at,len,lane,kind==='audio'?'A':'V');
  let c=clip(kind,0,at,len,{offset:from,file:key,label:a.name,limit:kind==='image'?null:a.len,track:r.id,pictureOnly:kind==='video'});
+ // Picture or sound taken on its own stays on its own.
+ if(part!=='both')c.pair=null;
  P.clips.push(c);let rows=[c];
  if(kind==='video'&&part==='both'&&a.sound!==false)rows.push(splitSound(c));
  chooseGroup(rows,c.id);t=at;refresh();jumpTo(at);
- $('tracks').scrollTop=Math.max(0,trackTops()[P.tracks.indexOf(r)]-50)
+ showLanes(rows)
 }
 window.ondragover=e=>{e.preventDefault();if(P&&!cutOver(e))effectOver(e)};window.ondragend=()=>markDrop(null);window.ondrop=e=>{e.preventDefault();if(!P)return;markDrop(null);if(rendering||templateDrop(e)||effectDrop(e)||cutDrop(e))return;let key=e.dataTransfer.getData('application/x-amadal-media');if(key){let row=e.target.closest('.track'),take=e.dataTransfer.getData('application/x-amadal-span');take=take?JSON.parse(take):{part:'both'};if(row){let lane=P.tracks.find(r=>r.id===row.dataset.r);if(take.part==='both'&&lane.type==='A')lane=undefined;insertMedia(key,take.part,timelineTime(e.clientX),lane,take.span)}return}if(e.dataTransfer.files.length)dropFiles(e.dataTransfer)};
 window.onkeydown=e=>{if(!P||rendering||$('modal').open||e.target.isContentEditable||e.target.tagName==='TEXTAREA'||(e.target.tagName==='INPUT'&&!['range','checkbox','button'].includes(e.target.type)))return;let lower=e.key.toLowerCase();
  if(sourceKey(lower)){e.preventDefault();return}
+ if(timelineKey(e,lower)){e.preventDefault();return}
  if(cutSel&&(lower==='delete'||lower==='backspace')){e.preventDefault();cutAction('remove');return}
  if(motionKey(e,lower)){e.preventDefault();return}
  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&['c','v','x'].includes(lower)){e.preventDefault();clipboardEdit(lower);return}
@@ -689,7 +702,7 @@ function session(){
  P.marks=(Array.isArray(P.marks)?P.marks:[]).filter(m=>m&&Number.isFinite(m.at)&&m.at>=0&&typeof m.name==='string');
  for(let k of ['inAt','outAt'])if(!Number.isFinite(P[k])||P[k]<0)P[k]=null;
  markerList();
- P.tabs??=[];P.media=(Array.isArray(P.media)?P.media:[]).filter(m=>typeof m?.key==='string'&&typeof m.name==='string'&&['video','audio','image'].includes(m.kind));P.auto=P.auto===true;if(typeof P.pid!=='string'||!safeId(P.pid))P.pid=uid();for(let page of [P,...P.tabs]){page.sid??=uid();formatTracks(page);page.clips.forEach(upgradeClip);page.clips.forEach(normalize)}upgradeFormats([P,...P.tabs]);cleanCuts([P,...P.tabs]);cleanUses([P,...P.tabs]);if(cutSel&&!P.clips.find(c=>c.id===cutSel)?.cut)cutSel=null;
+ P.tabs??=[];P.media=(Array.isArray(P.media)?P.media:[]).filter(m=>typeof m?.key==='string'&&typeof m.name==='string'&&['video','audio','image'].includes(m.kind));P.auto=P.auto===true;if(typeof P.pid!=='string'||!safeId(P.pid))P.pid=uid();for(let page of [P,...P.tabs]){page.sid??=uid();formatTracks(page);pairPage(page);page.clips.forEach(upgradeClip);page.clips.forEach(normalize)}upgradeFormats([P,...P.tabs]);cleanCuts([P,...P.tabs]);cleanUses([P,...P.tabs]);if(cutSel&&!P.clips.find(c=>c.id===cutSel)?.cut)cutSel=null;
  $('parentSeq').hidden=!P.tabs.some(s=>s.clips.some(c=>c.ref===P.sid));
  P.sequence??='Sequence 01';
  $('seqs').innerHTML=[P,...P.tabs].map((v,i)=>'<option value="'+i+'">'+esc(v.sequence)+'</option>').join('');
@@ -808,21 +821,23 @@ function timelineTool(e){
  let el=e.target.closest('.clip');if(!el||!['a','b','c','y'].includes(tool))return false;
  let c=P.clips.find(z=>z.id===el.dataset.id);if(track(c).lock)return true;id=c.id;pause();
  let pos=round((e.clientX-$('inner').getBoundingClientRect().left-105)/px);
- if(tool==='c'){marked.clear();seek(pos);edit('split');return true}
+ if(tool==='c'){pickClip(c,e.altKey);seek(pos);edit('split');return true}
  if(tool==='y'&&(!c.file||!c.limit))return true;
  let left=tool==='b'&&pos<c.start+c.len/2;
- let rows=P.clips.filter(z=>z!==c&&z.start>=c.start+(tool==='a'?0:c.len)-.001&&!track(z).lock&&(z.track===c.track||tool==='a'&&e.shiftKey));
- toolDrag={c,left,x:e.clientX,o:structuredClone(c),rows:rows.map(z=>[z,z.start])};inspect();timeline();draw();return true
+ // Linked sound follows its picture through every tool; Alt leaves it behind.
+ let own=e.altKey?[c]:pairOf(c),after=q=>P.clips.filter(z=>!own.includes(z)&&z.start>=q.start+(tool==='a'?0:q.len)-.001&&!track(z).lock&&(z.track===q.track||tool==='a'&&e.shiftKey));
+ let rows=[...new Set(own.flatMap(after).flatMap(z=>e.altKey?[z]:pairOf(z)))].filter(z=>!own.includes(z));
+ toolDrag={c,left,x:e.clientX,o:structuredClone(c),all:own.map(c=>({c,o:structuredClone(c)})),rows:rows.map(z=>[z,z.start])};inspect();timeline();draw();return true
 }
 function toolMove(e){
  let a=toolDrag;if(!a)return;
  if(a.hand){$('tracks').scrollLeft=a.left+a.x-e.clientX;$('tracks').scrollTop=a.top+a.y-e.clientY;return}
  if(a.shape){Object.assign(a,{to:point(e),shift:e.shiftKey,alt:e.altKey});draw();return}if(a.pen)return penMove(a,e);
  if(!a.changed){remember();a.changed=true}
- let {o,c,rows}=a,d=round((e.clientX-a.x)/px);
- if(tool==='y')c.offset=clamp(o.offset+d,0,Math.max(0,c.limit-o.len*c.rate/100));
- if(tool==='a'){d=Math.max(-o.start,d);c.start=o.start+d}
- if(tool==='b'){if(a.left){d=clamp(d,-o.offset,o.len-tick());slice(c,o,d);c.start=o.start;d=-d}else{d=clamp(d,tick()-o.len,c.limit?c.limit-o.offset-o.len:86400);c.len=o.len+d}}
+ let {o,c,rows,all}=a,d=round((e.clientX-a.x)/px);
+ if(tool==='y')for(let {c,o} of all)c.offset=clamp(o.offset+d,0,Math.max(0,c.limit-o.len*c.rate/100));
+ if(tool==='a'){d=Math.max(-Math.min(...all.map(a=>a.o.start)),d);for(let {c,o} of all)c.start=o.start+d}
+ if(tool==='b'){let least=Math.min(...all.map(a=>a.o.len))-tick();if(a.left){d=clamp(d,Math.max(...all.map(a=>-a.o.offset)),least);for(let {c,o} of all){slice(c,o,d);c.start=o.start}d=-d}else{d=clamp(d,-least,Math.min(...all.map(({c,o})=>c.limit?c.limit-o.offset-o.len:86400)));for(let {c,o} of all)c.len=o.len+d}}
  if(tool!=='y')rows.forEach(([r,s])=>r.start=Math.max(0,s+d));timeline();draw()
 }
 function toolUp(){
@@ -845,6 +860,7 @@ function toolUp(){
 <script src="app/export.js"></script>
 <script src="app/pwa.js"></script>
 <script src="app/scrub.js"></script>
+<script src="app/timeline.js"></script>
 <script src="app/arrange.js"></script>
 <script src="app/space.js"></script>
 <script src="app/templates.js"></script>

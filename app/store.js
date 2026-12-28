@@ -1,6 +1,6 @@
 'use strict';
 // Projects live in IndexedDB on this device. Project files (.amadal) are separate, explicit copies.
-const APP_VERSION='0.10.2';
+const APP_VERSION='0.10.3';
 let dbReady=null;
 function openDb(){
  return dbReady??=new Promise((ok,fail)=>{

@@ -37,6 +37,65 @@ test('import fills the bin only; video and sound go to separate tracks',async()=
  assert.equal(await ev(()=>track(P.clips.at(-1)).name),'A2');
  await ev(()=>seek(0))
 });
+const rows=()=>ev(()=>P.clips.map(c=>[c.kind,track(c).name,num(c.start,3),num(c.len,3),num(c.offset,3)]).sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:a[2]-b[2]));
+test('linked picture and sound: move, trim, cut, copy, unlink, Alt, older projects',async()=>{
+ await fresh();await p.setInputFiles('#files',file('flash.mp4'));await p.waitForFunction(()=>P.media.length===1);
+ await p.locator('.sourceRow [data-part=both]').click();await ev(()=>{newTrack('V');chooseGroup([]);$('snap').checked=false;$('zoom').value=45;refresh()});
+ let v=()=>p.locator('.clip.video').first(),a=()=>p.locator('.clip.audio').first(),len=await ev(()=>P.clips[0].len),scale=await ev(()=>px),pick=()=>ev(()=>group().map(c=>c.kind).sort());
+ let b=await v().boundingBox(),mid=[b.x+b.width/2,b.y+16];
+ await p.mouse.click(...mid);assert.deepEqual(await pick(),['audio','video'],'one click takes both');
+ await p.mouse.click(...mid,{});assert.deepEqual(await pick(),['audio','video']);
+ // Up one track and one second later: the sound follows in time and stays on its own track.
+ await drag(mid,[mid[0]+scale,mid[1]-39]);let r=await rows();assert.deepEqual(r.map(x=>x[1]),['V2','A1']);near(r[0][2],1,.05);assert.equal(r[0][2],r[1][2]);
+ b=await a().boundingBox();await drag([b.x+b.width-3,b.y+16],[b.x+b.width-3-scale/2,b.y+16]);r=await rows();near(r[0][3],len-.5,.05);assert.equal(r[0][3],r[1][3],'trim end');
+ b=await v().boundingBox();await drag([b.x+3,b.y+16],[b.x+3+scale/2,b.y+16]);r=await rows();near(r[0][4],.5,.05);assert.deepEqual(r[0].slice(2),r[1].slice(2),'trim start');
+ // The razor cuts both, and each half is its own pair.
+ await p.keyboard.press('c');b=await v().boundingBox();await p.mouse.click(b.x+b.width/2,b.y+16);await p.keyboard.press('v');
+ assert.equal(await ev(()=>P.clips.length),4);assert.equal(await ev(()=>selected().kind),'video','the clip that was cut stays the one in Effect Controls');assert.deepEqual(await ev(()=>P.clips.map(c=>pairOf(c).length)),[2,2,2,2]);assert.equal(await ev(()=>new Set(P.clips.map(c=>c.pair)).size),2);
+ await p.keyboard.press('Control+d');assert.equal(await ev(()=>P.clips.length),6);assert.equal(await ev(()=>new Set(P.clips.map(c=>c.pair)).size),3);
+ await p.keyboard.press('Delete');assert.equal(await ev(()=>P.clips.length),4);
+ b=await a().boundingBox();await p.mouse.click(b.x+b.width/2,b.y+16);await p.keyboard.press('Control+x');assert.equal(await ev(()=>P.clips.length),2,'cut takes both');
+ await p.keyboard.press('Control+v');assert.deepEqual(await ev(()=>P.clips.map(c=>pairOf(c).length)),[2,2,2,2]);
+ await ev(()=>{P.clips=P.clips.slice(0,2);P.clips.forEach(c=>c.start=1);refresh()});
+ // Alt takes one side; the link stays.
+ let before=await rows();b=await a().boundingBox();await p.keyboard.down('Alt');await drag([b.x+b.width/2,b.y+16],[b.x+b.width/2+scale,b.y+16]);await p.keyboard.up('Alt');r=await rows();assert.deepEqual(r[0],before[0]);near(r[1][2],before[1][2]+1,.05);await p.click('#undo');
+ await v().click();assert.equal(await p.textContent('#linkClips'),'Unlink');await p.click('#linkClips');assert.deepEqual(await pick(),['video']);
+ b=await a().boundingBox();await p.mouse.click(b.x+b.width/2,b.y+16);await p.keyboard.press('Delete');assert.deepEqual((await rows()).map(x=>x[0]),['video'],'unlinked sound is deleted alone');await p.click('#undo');
+ await saved();await open();assert.deepEqual(await ev(()=>P.clips.map(c=>c.pair)),[null,null],'stays unlinked after reopening');
+ await p.keyboard.press('Control+a');await p.keyboard.press('Control+l');assert.deepEqual(await ev(()=>P.clips.map(c=>pairOf(c).length)),[2,2]);
+ // Projects from before links, and a clip whose sound was never separated.
+ await ev(()=>{for(let c of P.clips)delete c.pair;refresh()});assert.deepEqual(await ev(()=>P.clips.map(c=>pairOf(c).length)),[2,2]);
+ await ev(()=>{P.clips=P.clips.filter(c=>c.kind==='video');delete P.clips[0].pictureOnly;P.clips[0].pair=undefined;pickClip(P.clips[0]);refresh()});await p.waitForFunction(()=>assets.size===1);await ev(()=>timeline());await p.click('#linkClips');
+ assert.deepEqual(await ev(()=>P.clips.map(c=>[c.kind,c.pair])),[['video',null],['audio',null]]);assert.equal(await ev(()=>P.clips[0].pictureOnly),true)
+});
+test('In to Out range and track heights: marks, handles, keys, undo, reopen',async()=>{
+ await fresh();await p.setInputFiles('#files',file('flash.mp4'));await p.waitForFunction(()=>P.media.length===1);await ev(()=>{insertMedia(P.media[0].key);P.clips.push(clip('art',0,0,12,{track:P.tracks[0].id}));$('snap').checked=false;$('zoom').value=40;refresh();chooseGroup([]);seek(2);timeline()});
+ let io=()=>ev(()=>[P.inAt,P.outAt]),scale=await ev(()=>px);
+ await p.click('[data-range=i]');await ev(()=>seek(6));await p.keyboard.press('o');assert.deepEqual(await io(),[2,6]);
+ let s=await p.locator('#ioShade').boundingBox();near(s.width,4*scale,2);assert(s.height>80,'the range covers the tracks');
+ await ev(()=>{seek(9);timeline()});
+ let g=await centre(p.locator('[data-io=out]'));await drag(g,[g[0]+scale,g[1]]);let r=await io();near(r[1],7,.05);assert.equal(r[0],2);
+ g=await centre(p.locator('[data-io=in]'));await drag(g,[g[0]-scale,g[1]]);r=await io();near(r[0],1,.05);
+ g=await centre(p.locator('[data-io=move]'));await drag(g,[g[0]+2*scale,g[1]]);let m=await io();near(m[0],3,.05);near(m[1]-m[0],r[1]-r[0],1e-6);
+ await p.click('#undo');assert.deepEqual(await io(),r,'one undo');assert.equal(await ev(()=>t),9,'the playhead did not move');
+ await p.keyboard.press('Shift+I');near(await ev(()=>t),r[0],1e-6);
+ // The playhead is on the In mark now: a drag there takes the playhead.
+ let h=await ev(()=>{let b=$('head').getBoundingClientRect();return [b.left+1,$('tracks').getBoundingClientRect().top+12]});await drag(h,[h[0]+scale,h[1]]);assert.deepEqual(await io(),r);near(await ev(()=>t),r[0]+1,.05);
+ await p.keyboard.press('Control+Shift+X');assert.deepEqual(await io(),[null,null]);assert.equal(await p.locator('#ioShade').count(),0);
+ await ev(()=>{chooseGroup([P.clips.find(c=>c.kind==='video')]);paintGroup();seek(1)});await p.keyboard.press('x');near((await io())[1],await ev(()=>P.clips[0].len),.04);
+ // Heights.
+ let row=n=>p.locator('.track',{has:p.locator('b',{hasText:n})}),high=async n=>(await row(n).boundingBox()).height,undos=await ev(()=>undo.length);
+ let old=await high('A2');g=await centre(row('A1').locator('.tall'));await drag(g,[g[0],g[1]+60]);assert.equal(await high('A1'),old+60);assert.equal(await high('A2'),old);
+ let strip=await row('A1').locator('canvas').evaluate(c=>c.height);assert.equal(strip,old+60-7);
+ g=await centre(row('A1').locator('.tall'));await p.keyboard.down('Shift');await drag(g,[g[0],g[1]-400]);await p.keyboard.up('Shift');assert.equal(await high('A1'),25);assert.equal(await high('A2'),25);
+ await row('V1').locator('.tall').dblclick();assert.equal(await high('V1'),96);
+ assert.equal(await ev(()=>undo.length),undos,'heights are a view setting');await p.keyboard.press('Control+z');assert.equal(await high('V1'),96);
+ let b=await row('V1').locator('.name').boundingBox();await p.mouse.move(b.x+30,b.y+30);await p.keyboard.down('Alt');await p.mouse.wheel(0,-100);await p.keyboard.up('Alt');assert.equal(await high('V1'),108);
+ // Box selection reaches the bottom of a tall clip.
+ await ev(()=>{chooseGroup([]);paintGroup();$('tracks').scrollTop=0});let c=await p.locator('.clip.video').boundingBox();
+ await drag([c.x+c.width+20,c.y+c.height-4],[c.x+c.width-20,c.y+c.height-20]);assert.deepEqual(await ev(()=>group().map(c=>c.kind).sort()),['audio','video']);
+ await saved();await open();assert.equal(await high('V1'),108)
+});
 test('Arabic text is created, edited in place, split and nested',async()=>{
  await p.click('#tabgraphicBin');await p.click('[data-add=text]');
  let textId=await ev(()=>id);await clipEl(textId).dblclick();await p.fill('#inlineTitle','مرحبا بكم');await p.keyboard.press('Enter');
@@ -119,7 +178,7 @@ test('three independent curves, key editing, graph handles, undo and reload',asy
  let want=await ev(()=>JSON.stringify(P.clips)),frames=[await look(.7),await look(2.2)];await saved();await open();
  assert.equal(await ev(()=>JSON.stringify(P.clips)),want);assert.deepEqual([await look(.7),await look(2.2)],frames)
 });
-test('Auto Key records only what changed; scrubbing, playback and Auto Key off add nothing',async()=>{
+test('Auto Key records only what changed; scrubbing and playback add nothing',async()=>{
  await ev(()=>{P=project();P.clips=[clip('shape',0,0,4,{})];id=P.clips[0].id;t=1;undo=[];refresh()});
  let all=()=>ev(()=>JSON.stringify(P.clips.map(c=>[c.keys,c.fx.map(f=>f.keys)]))),count=()=>ev(()=>Object.fromEntries(Object.entries(P.clips[0].keys).map(([k,a])=>[k,a.length])));
  let [cx,cy]=await centre(p.locator('#board canvas'));
@@ -131,7 +190,7 @@ test('Auto Key records only what changed; scrubbing, playback and Auto Key off a
  await ev(async()=>{for(let i=0;i<40;i++)seek(i/10);inspect();timeline();draw();play();await new Promise(r=>setTimeout(r,700));pause()});await clipEl(await ev(()=>P.clips[0].id)).click();
  assert.equal(await all(),was);
  await p.click('#autoKey');await ev(()=>seek(2.5));let l=p.locator('#inspector input[data-path=x]');await l.fill('1000');await l.press('Enter');
- assert.deepEqual(await count(),{x:2},'off keeps the key count');near(await ev(()=>val(P.clips[0],'x',2.5)*stageW/100),1000,.1)
+ assert.deepEqual(await count(),{x:3},'an animated property records at the playhead even with Auto Key off');near(await ev(()=>val(P.clips[0],'x',2.5)*stageW/100),1000,.1)
 });
 test('trim and split keep keys and effects at the same moment',async()=>{
  await ev(()=>{P=project();let c=clip('text',0,0,4,{keys:{x:[[0,10,{e:'Bezier',b:[.7,0,.2,1.3]}],[4,90,{e:'Linear'}]]}});c.fx=[makeEffect('Focus',4,1.5),{...makeEffect('Defocus',4),start:1,len:2,fadeOut:.5}];P.clips=[c];id=c.id;t=1.3;refresh()});
@@ -151,7 +210,7 @@ test('anchor point, parenting and masks',async()=>{
  before=await look(1);await p.locator('summary',{hasText:'Crop & mask'}).click();await p.click('[data-mask=ellipse]');assert.notEqual(await look(1),before);await p.click('[data-mask=clear]');assert.equal(await look(1),before)
 });
 test('project file round trip, damaged files and local versions',async()=>{
- let want=await ev(()=>JSON.stringify(P.clips));let [d]=await Promise.all([p.waitForEvent('download'),p.click('#save')]);assert(d.suggestedFilename().endsWith('.amadal'));await d.saveAs(file('round.amadal'));
+ let want=await ev(()=>JSON.stringify(P.clips));let [d]=await Promise.all([p.waitForEvent('download'),p.keyboard.press('Control+Shift+S')]);assert(d.suggestedFilename().endsWith('.amadal'));await d.saveAs(file('round.amadal'));
  await fresh();await p.setInputFiles('#fileopen',file('round.amadal'));await p.waitForFunction(()=>P.clips.length===2);assert.equal(await ev(()=>JSON.stringify(P.clips)),want);
  fs.writeFileSync(file('bad.amadal'),'{"version":1');await p.setInputFiles('#fileopen',file('bad.amadal'));await p.waitForFunction(()=>$('note').textContent.includes('damaged'));assert.equal(await ev(()=>P.clips.length),2);
  await p.click('#projects');await p.waitForSelector('#projectsPanel[open]');assert(await p.locator('#projectRows .row').count()>2);await p.click('[data-act=close]')
@@ -295,7 +354,7 @@ test('graph: open from a timeline key, shape value and speed, link, ease, compar
  await p.click('[data-view=value]');assert.equal(await ev(()=>JSON.stringify([P.clips[0].keys.y,P.clips[0].keys.wide,P.clips[0].keys.high,P.clips[0].fx])),keep,'other properties untouched');
  // Box selection and exact values.
  let g=await p.locator('#plot').boundingBox();await drag([g.x+48,g.y+g.height-4],[g.x+g.width-16,g.y+25]);assert.equal(await ev(()=>keySel.size),3);
- await p.locator('#plot rect.k').nth(1).click();await p.fill('#graphBar [data-kt=frame]','75');await p.press('#graphBar [data-kt=frame]','Enter');near(await ev(()=>P.clips[0].keys.x[1][0]),2.5,1e-6);
+ await p.locator('#plot rect.k').nth(1).click();await p.click('#graphBar [data-values]');await p.fill('#graphBar [data-kt=frame]','75');await p.press('#graphBar [data-kt=frame]','Enter');near(await ev(()=>P.clips[0].keys.x[1][0]),2.5,1e-6);
  await p.screenshot({path:file('graph-x.png')});await p.click('#graphBack');assert(await p.locator('#tracks').isVisible());
  let want=await ev(()=>JSON.stringify(P.clips));await saved();await open();assert.equal(await ev(()=>JSON.stringify(P.clips)),want)
 });
