@@ -1,6 +1,6 @@
 'use strict';
 // Projects live in IndexedDB on this device. Project files (.amadal) are separate, explicit copies.
-const APP_VERSION='0.10.0';
+const APP_VERSION='0.10.1';
 let dbReady=null;
 function openDb(){
  return dbReady??=new Promise((ok,fail)=>{
@@ -27,8 +27,24 @@ const dbGet=(s,k)=>dbRun(s,'readonly',o=>o.get(k)),dbPut=(s,v)=>dbRun(s,'readwri
 /* ---------- autosave ---------- */
 let saveTimer=0,unsaved=false,saving=null,lastVersion=0,fileHandle=null,release=null,readOnly=false;
 function saveNote(text,bad){let el=$('saveState');el.textContent=text;el.className=bad?'bad':''}
+let lockedSnapshot=null;
+function makeLocalCopy(){
+ let old=P.pid;
+ P.pid=uid();P.name+=' (tab copy)';fileHandle=null;lastVersion=0;
+ for(let stack of [undo,redo])for(let i=0;i<stack.length;i++){
+  let v=JSON.parse(stack[i]);if(v.pid===old){v.pid=P.pid;v.name=P.name;stack[i]=JSON.stringify(v)}
+ }
+ $('project').value=P.name;$('binName').textContent='Project: '+P.name;
+ lockedSnapshot=null;claim(P.pid);say('Editing a separate copy • original open in another tab')
+}
 function persist(){
- if(readOnly)return;
+ warmFonts();
+ if(readOnly){
+  let state=JSON.stringify(P);
+  if(lockedSnapshot===null){lockedSnapshot=state;return}
+  if(lockedSnapshot===state)return;
+  makeLocalCopy()
+ }
  unsaved=true;saveNote('Saving…');
  clearTimeout(saveTimer);saveTimer=setTimeout(flush,350)
 }
@@ -65,7 +81,7 @@ async function claim(pid){
  release?.();release=null;readOnly=false;claimed=pid;
  if(!navigator.locks)return;
  let mine=await new Promise(ok=>navigator.locks.request('amadal-project-'+pid,{ifAvailable:true},lock=>{ok(!!lock);return lock&&new Promise(done=>release=done)}).catch(()=>ok(true)));
- if(!mine){readOnly=true;claimed=null;saveNote('Open in another tab • not saving here',true)}
+ if(!mine){readOnly=true;claimed=null;lockedSnapshot=null;saveNote('Other tab open • edits will save as a copy',true)}
 }
 
 /* ---------- opening projects ---------- */
@@ -103,7 +119,7 @@ const projectBlob=()=>new Blob([JSON.stringify(P,null,2)],{type:'application/jso
 async function writeProject(handle){
  let w=await handle.createWritable();
  try{await w.write(projectBlob());await w.close()}catch(e){await w.abort().catch(()=>{});throw e}
- fileHandle=handle;unsaved=true;await flush();say('Saved to '+handle.name+' • keep your original media')
+ if(readOnly)makeLocalCopy();fileHandle=handle;unsaved=true;await flush();say('Saved to '+handle.name+' • keep your original media')
 }
 async function saveProject(as=false){
  try{
@@ -115,7 +131,27 @@ async function saveProject(as=false){
  }
  download(projectBlob(),fileName()+'.amadal');say('Downloaded a project file • keep your original media')
 }
-$('save').onclick=()=>saveProject();
+async function saveHere(){
+ if(!P||rendering)return;
+ if(readOnly)makeLocalCopy();
+ lastVersion=0;unsaved=true;
+ if(await flush())saveNote('Saved here · '+new Date().toLocaleTimeString())
+}
+$('save').title='Save on this device (Ctrl+S) • Save as file (Ctrl+Shift+S)';
+$('save').onclick=saveHere;
+window.addEventListener('keydown',e=>{
+ if(!P||rendering||!(e.ctrlKey||e.metaKey)||e.altKey||$('modal').open)return;
+ let k=e.key.toLowerCase();
+ if(k==='s'||e.code==='KeyS'){
+  e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  if(e.shiftKey)return saveProject(true);
+  if(e.target.matches?.('input,textarea,[contenteditable=true]'))e.target.blur();
+  saveHere()
+ }else if((k==='c'||e.code==='KeyC')&&!e.shiftKey&&!e.repeat&&!e.target.isContentEditable&&!e.target.matches?.('input,textarea,select')&&!document.querySelector('dialog[open]')){
+  // Keep native, clip and keyframe copying intact.
+  saveHere()
+ }
+},true);
 
 /* ---------- projects and storage panel ---------- */
 const size=n=>n>2**30?(n/2**30).toFixed(1)+' GB':n>2**20?(n/2**20).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
@@ -163,3 +199,174 @@ async function firstProject(){
  P=await read();if(!P)example();
  P.pid??=uid();await claim(P.pid)
 }
+
+// The same faces are used by canvas, templates, and the encoder.
+const studioFaces=new Map([["Almarai",["almarai","Almarai-Regular.ttf","Almarai-Bold.ttf"]],["Amiri",["amiri","Amiri-Regular.ttf","Amiri-Bold.ttf"]],["Cairo",["cairo","Cairo[slnt,wght].ttf"]],["Changa",["changa","Changa[wght].ttf"]],["El Messiri",["elmessiri","ElMessiri[wght].ttf"]],["Marhey",["marhey","Marhey[wght].ttf"]],["Noto Kufi Arabic",["notokufiarabic","NotoKufiArabic[wght].ttf"]],["Noto Naskh Arabic",["notonaskharabic","NotoNaskhArabic[wght].ttf"]],["Noto Sans Arabic",["notosansarabic","NotoSansArabic[wdth,wght].ttf"]],["Readex Pro",["readexpro","ReadexPro[HEXP,wght].ttf"]],["Reem Kufi",["reemkufi","ReemKufi[wght].ttf"]],["Tajawal",["tajawal","Tajawal-Regular.ttf","Tajawal-Bold.ttf"]]]),faceJobs=new Map(),faceBytes=new Map();
+const faceRoot='https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/';
+for(let family of studioFaces.keys())FONTS[family]='عربي · '+family;
+function projectFaces(page=P){
+ return [...new Set([page,...(page.tabs||[])].flatMap(s=>s.clips.map(c=>c.font)).filter(f=>studioFaces.has(f)))]
+}
+async function getTypeface(dir,file){
+ const key='arabic-v1/'+dir+'/'+file;
+ if(faceBytes.has(key))return faceBytes.get(key);
+ let cached=await dbGet('cache',key).catch(()=>null),blob=cached?.blob;
+ if(!blob){
+  let r=await fetch(faceRoot+dir+'/'+encodeURIComponent(file),{referrerPolicy:'no-referrer'});
+  if(!r.ok)throw Error('Font download failed');
+  blob=await r.blob();await dbPut('cache',{key,blob}).catch(()=>{})
+ }
+ faceBytes.set(key,blob);return blob
+}
+function ensureFace(family){
+ if(!studioFaces.has(family))return Promise.resolve(true);
+ if(faceJobs.has(family))return faceJobs.get(family);
+ let [dir,...files]=studioFaces.get(family);
+ let job=(async()=>{
+  let faces=await Promise.all(files.map(async(file,i)=>{
+   let weight=files.length>1?(i?'700':'400'):'100 900';
+   let data=await getTypeface(dir,file);
+   return new FontFace(family,await data.arrayBuffer(),{weight}).load()
+  }));
+  for(let face of faces)document.fonts.add(face);
+  getTypeface(dir,'OFL.txt').catch(()=>{});
+  if(P&&!rendering)draw();return true
+ })().catch(()=>{faceJobs.delete(family);say(family+' unavailable • reconnect to load the font');return false});
+ faceJobs.set(family,job);return job
+}
+function warmFonts(){for(let name of projectFaces())if(!faceJobs.has(name))ensureFace(name)}
+document.addEventListener('change',e=>{
+ let el=e.target;
+ if(el.tagName==='SELECT'&&studioFaces.has(el.value)){
+  el.style.fontFamily='"'+el.value+'",sans-serif';ensureFace(el.value)
+ }
+},true);
+function decorateFonts(node){
+ for(let select of node.querySelectorAll('select')){
+  if(select.dataset.families||!Array.from(select.options).some(o=>studioFaces.has(o.value)))continue;
+  select.dataset.families='1';
+  let value=select.value,group=document.createElement('optgroup');group.label='العربية · Arabic';
+  for(let o of [...select.options])if(studioFaces.has(o.value)){
+   o.textContent=o.value;o.style.fontFamily='"'+o.value+'",sans-serif';group.append(o)
+  }
+  select.prepend(group);select.value=value;
+  if(studioFaces.has(value))select.style.fontFamily='"'+value+'",sans-serif'
+ }
+}
+new MutationObserver(records=>{
+ for(let r of records)for(let n of r.addedNodes)if(n.nodeType===1){
+  if(n.tagName==='SELECT')decorateFonts(n.parentElement||n);else if(n.querySelector('select'))decorateFonts(n)
+ }
+}).observe(document.body,{childList:true,subtree:true});
+$('projectRows').insertAdjacentHTML('afterend','<h4>CLIENT ARCHIVE</h4><p class="row"><button id="packClient">Archive project…</button><button id="unpackClient">Open archive…</button></p><small id="packState" role="status">Editable project, original media and a Renders folder. Choose an archive folder to reopen it.</small><h4>ARABIC FONTS</h4><button id="cacheArabic">Get 12 fonts for offline use</button> <small id="faceState" role="status"></small>');
+$('cacheArabic').onclick=async()=>{
+ $('cacheArabic').disabled=true;
+ try{
+  let n=0;
+  for(let name of studioFaces.keys()){
+   $('faceState').textContent=name+'…';
+   if(await ensureFace(name)){let [dir,...files]=studioFaces.get(name);try{await getTypeface(dir,'OFL.txt');if((await Promise.all([...files,'OFL.txt'].map(f=>dbGet('cache','arabic-v1/'+dir+'/'+f)))).every(row=>row?.blob))n++}catch{}}
+  }
+  $('faceState').textContent=n+' / 12 ready offline'
+ }finally{$('cacheArabic').disabled=false}
+};
+
+async function archiveWrite(dir,name,blob){
+ let handle=await dir.getFileHandle(name,{create:true}),writer=await handle.createWritable();
+ try{await blob.stream().pipeTo(writer)}catch(err){await writer.abort().catch(()=>{});throw err}
+ if((await handle.getFile()).size!==blob.size)throw Error('Incomplete copy: '+name)
+}
+const packMsg=text=>$('packState').textContent=text;
+async function archiveClient(){
+ if(!window.showDirectoryPicker)return packMsg('Use Chrome or Edge on desktop to archive a folder.');
+ let page=structuredClone(P),keys=[...new Set([...(page.media||[]).map(a=>a.key),...usedKeys()])];
+ if([page,...page.tabs].some(s=>s.clips.some(c=>c.offline)))return packMsg('Relink offline clips before archiving.');
+ let files=keys.map(key=>assets.get(key)?.file),lost=keys.filter((k,i)=>!files[i]);
+ if(lost.length)return packMsg('Relink '+lost.length+' missing media file(s) first · '+lost[0].split('|')[0]);
+ let label=fileName().slice(0,65)+' - '+new Date().toISOString().slice(0,10)+' - '+uid().slice(0,8);
+ let video=typeof finished!=='undefined'&&finished&&finished.owner===P.pid&&finished.signature===JSON.stringify(P)?finished:null;
+ let parent=await showDirectoryPicker({mode:'readwrite',id:'amadal-clients'});
+ try{await parent.getDirectoryHandle(label);throw Error('Folder exists. Please try again.')}catch(e){if(e.name!=='NotFoundError')throw e}
+ let folder=await parent.getDirectoryHandle(label,{create:true});
+ let media=await folder.getDirectoryHandle('Media',{create:true}),renders=await folder.getDirectoryHandle('Renders',{create:true});
+ let manifest={format:1,media:[],fonts:[]};
+ for(let [i,file] of files.entries()){
+  packMsg('Copying '+(i+1)+' / '+files.length+' · '+file.name);
+  let dir=String(i+1).padStart(4,'0'),sub=await media.getDirectoryHandle(dir,{create:true});
+  await archiveWrite(sub,file.name,file);
+  manifest.media.push({key:keys[i],name:file.name,dir,size:file.size,type:file.type})
+ }
+ let fonts=projectFaces(page);
+ if(fonts.length){
+  let directory=await folder.getDirectoryHandle('Fonts',{create:true});
+  for(let family of fonts){
+   let [dir,...names]=studioFaces.get(family),target=await directory.getDirectoryHandle(dir,{create:true});
+   for(let name of [...names,'OFL.txt'])await archiveWrite(target,name,await getTypeface(dir,name));
+   manifest.fonts.push(family)
+  }
+ }
+ if(video){packMsg('Copying render…');await archiveWrite(renders,video.name,video.file)}
+ await archiveWrite(folder,'Project.amadal',new Blob([JSON.stringify(page,null,2)]));
+ await archiveWrite(folder,'Archive.json',new Blob([JSON.stringify(manifest,null,2)]));
+ packMsg('Saved · '+label+' · '+files.length+' media files · '+(video?'render included':'export the finished video into Renders'))
+}
+async function readArchive(){
+ if(!window.showDirectoryPicker)return packMsg('Use Chrome or Edge on desktop to open an archive.');
+ let root=await showDirectoryPicker({mode:'read',id:'amadal-clients'});
+ let read=async name=>JSON.parse(await (await (await root.getFileHandle(name)).getFile()).text());
+ let manifest=await read('Archive.json'),page=await read('Project.amadal');validate(page);
+ if(manifest.format!==1||!Array.isArray(manifest.media))throw Error('Unknown archive format');
+ let media=await root.getDirectoryHandle('Media'),list=[];
+ for(let item of manifest.media){
+  if(!/^\d+$/.test(item.dir))throw Error('Invalid media folder');
+  let handle=await (await media.getDirectoryHandle(item.dir)).getFileHandle(item.name);
+  let file=await handle.getFile();
+  if(file.size!==item.size||mediaKey(file)!==item.key)throw Error('File has changed: '+item.name);
+  if(!file.type&&/^(video|image|audio)\//.test(item.type))file=new File([file],file.name,{type:item.type});
+  if(!/^(video|image|audio)\//.test(file.type))throw Error('Unsupported media: '+file.name);
+  list.push({handle,file})
+ }
+ for(let family of manifest.fonts||[]){
+  if(!studioFaces.has(family)||faceJobs.has(family))continue;
+  let [dir,...names]=studioFaces.get(family),sub=await (await root.getDirectoryHandle('Fonts')).getDirectoryHandle(dir);
+  for(let name of [...names,'OFL.txt']){
+   let key='arabic-v1/'+dir+'/'+name;
+   if(!faceBytes.has(key))faceBytes.set(key,await (await sub.getFileHandle(name)).getFile())
+  }
+ }
+ for(let [i,{file,handle}] of list.entries()){
+  packMsg('Opening '+(i+1)+' / '+list.length);
+  let a=await loadAsset(file);await keepReference(a,handle)
+ }
+ page.pid=uid();page.name+=' (archive)';$('projectsPanel').close();
+ if(await openProject(page)){await flush();say('Archive opened as a local copy')}
+}
+let packingClient=false;
+for(let [button,action] of [['packClient',archiveClient],['unpackClient',readArchive]]){
+ $(button).onclick=async()=>{
+  if(packingClient||rendering)return;
+  packingClient=true;$('packClient').disabled=$('unpackClient').disabled=true;
+  try{await action()}catch(e){packMsg(e.name==='AbortError'?'Cancelled':e.name==='NotFoundError'?'Missing files. Select the folder containing Archive.json and Project.amadal.':'Archive not completed · '+e.message)}
+  finally{packingClient=false;$('packClient').disabled=$('unpackClient').disabled=false}
+ }
+}
+$('projectsPanel').addEventListener('cancel',e=>{if(packingClient)e.preventDefault()});
+$('projectsPanel').addEventListener('click',e=>{if(packingClient&&e.target.closest('button'))e.stopImmediatePropagation()},true);
+addEventListener('beforeunload',e=>{if(packingClient)e.preventDefault()});
+
+addEventListener('DOMContentLoaded',()=>{
+ const exportWithMedia=runExport;
+ runExport=async place=>{
+  let needed=projectFaces();
+  if(needed.length){
+   let ready=await Promise.all(needed.map(ensureFace));
+   if(!$('modal').open)return;
+   if(ready.includes(false))return exportNote('Font unavailable: '+needed[ready.indexOf(false)]+'. Reconnect before exporting.')
+  }
+  let before=finished,owner=P.pid;
+  await exportWithMedia(place);
+  if(finished&&finished!==before&&owner===P.pid){
+   finished.owner=owner;finished.signature=JSON.stringify(P)
+  }
+ };
+});
